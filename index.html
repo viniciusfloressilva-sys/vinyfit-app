@@ -960,14 +960,57 @@ function actTrialAvailable(){return !ACT&&!lsGet(KTRIAL)}
 const SERV_URL="https://vinyfit-servidor-1.onrender.com";
 const KSERV="calisthenicsHome.SERV";
 const KDEV="calisthenicsHome.DEVICE",KPEND="calisthenicsHome.PIXPEND";
+const KATTEMPT="calisthenicsHome.PIXATTEMPT";
 const SERV_PLANOS={semanal:"S",mensal:"M",anual:"A",vitalicio:"V"};
 const SERV_BY_TYPE={S:"semanal",M:"mensal",A:"anual",V:"vitalicio"};
 const PEND_MAX_MS=7*24*3600e3; /* pendente mais velho que isso é limpo */
+/* Retry automático SÓ em consulta idempotente (status da cobrança,
+   validar/restaurar licença): repetir não cria cobrança nem cobra de
+   novo. Criar Pix (POST /v2/cobranca) NÃO tem retry automático: o
+   servidor gera uma referência nova a cada chamada e não aceita
+   chave de idempotência do cliente, então repetir após timeout/rede
+   poderia gerar um segundo Pix. Nesse caso a tentativa fica salva
+   (claim reutilizado) e a tela avisa que gerar de novo cria um Pix
+   NOVO — pagar só o que aparecer na tela, uma única vez. */
+const SERV_RETRY_DELAYS=[3000,7000]; /* backoff entre tentativas */
 let pix={phase:"idle",email:(lsGet(KSERV)||{}).email||"",plano:"anual",
- msg:"",err:"",cobranca:null,deadline:0};
+ msg:"",err:"",cobranca:null,deadline:0,checking:false,discardArm:false,
+ resumed:false};
 let pixPollT=null,pixGen=0,showCode=false,servBootChecked=false;
-let showRestore=false,restoreError="",restoreBusy=false;
+let pixPollDelay=6000;
+let showRestore=false,restoreError="",restoreBusy=false,restoreMsg="";
 function servEmailOk(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e||"")}
+function servOnline(){return typeof navigator==="undefined"||navigator.onLine!==false}
+function servSleep(ms){return new Promise(r=>setTimeout(r,ms))}
+/* erro que vale repetir numa consulta: rede/timeout ou 502/503/504.
+   4xx (inclusive 429) não repete sozinho — a pessoa confere de novo
+   pelo botão, sem martelar o servidor. */
+function servRetryable(e){
+ return !e||!e.status||[502,503,504].indexOf(e.status)>=0}
+function servErrText(e,contexto){
+ if(!servOnline())
+  return "Você está sem internet agora. "+contexto+
+   " Quando a conexão voltar, toque em conferir de novo.";
+ if(e&&e.timeout)
+  return "O servidor demorou demais para responder (ele pode estar acordando). "+
+   contexto+" Aguarde um pouco e confira de novo.";
+ if(e&&e.status===429)
+  return "Muitas conferências seguidas — o servidor pediu uma pausa. "+
+   contexto+" Aguarde cerca de 1 minuto e confira de novo.";
+ if(e&&e.status===410)
+  return "Esta versão do app ficou antiga para pagamentos. Atualize o VinyFit e tente de novo.";
+ return "Não conseguimos falar com o servidor agora. "+contexto+
+  " Confira sua internet e confira de novo em instantes."}
+/* mensagens em etapas enquanto espera: conectando -> acordando ->
+   ainda acordando, para a pessoa não fechar nem tocar de novo */
+function servSlowTimers(isActive,setMsg,base){
+ const t1=setTimeout(()=>{if(isActive())setMsg(
+  "Acordando o servidor… na primeira vez do dia pode levar até 1 minuto. "+
+  "Não feche o app e não toque de novo 🙂")},5000);
+ const t2=setTimeout(()=>{if(isActive())setMsg(
+  "Ainda acordando o servidor… "+base+
+  " Continue aguardando nesta tela, sem tocar de novo.")},25000);
+ return ()=>{clearTimeout(t1);clearTimeout(t2)}}
 /* segredo aleatório forte em hex (deviceId e claim de compra) */
 function randHex(bytes){
  const a=new Uint8Array(bytes);
@@ -986,7 +1029,16 @@ function pendGet(){
  if(Date.now()-(p.createdAt||0)>PEND_MAX_MS){lsSet(KPEND,null);return null}
  return p}
 function pendSave(p){lsSet(KPEND,p)}
-function pendClear(){lsSet(KPEND,null)}
+function pendClear(){lsSet(KPEND,null);pix.discardArm=false;pix.resumed=false}
+/* tentativa de criação sem resposta conclusiva: guarda o claim para
+   reutilizar e para avisar que um novo "Gerar Pix" cria outro Pix */
+function attemptGet(){
+ const a=lsGet(KATTEMPT);
+ if(!a||!a.claim||!a.email||!a.plano)return null;
+ if(Date.now()-(a.createdAt||0)>PEND_MAX_MS){lsSet(KATTEMPT,null);return null}
+ return a}
+function attemptSave(a){lsSet(KATTEMPT,a)}
+function attemptClear(){lsSet(KATTEMPT,null)}
 function licencaGuardada(){
  const s=lsGet(KSERV)||{};
  if(s.licenca)return s.licenca;
@@ -1007,23 +1059,77 @@ function servSave(email,plano,vencimento,licenca){
 async function servFetch(path,opts,timeoutMs){
  opts=opts||{};
  const ctl=("AbortController" in window)?new AbortController():null;
- const t=ctl?setTimeout(()=>ctl.abort(),timeoutMs||30000):null;
+ let timedOut=false;
+ const t=ctl?setTimeout(()=>{timedOut=true;ctl.abort()},timeoutMs||30000):null;
  try{
   const r=await fetch(SERV_URL+path,Object.assign({},opts,ctl?{signal:ctl.signal}:{}));
   const data=await r.json().catch(()=>({}));
   if(!r.ok){const e=new Error(data.erro||data.message||("o servidor respondeu "+r.status));
    e.status=r.status;e.data=data;throw e}
   return data;
+ }catch(e){
+  if(timedOut||(e&&e.name==="AbortError"))e.timeout=true;
+  throw e;
  }finally{if(t)clearTimeout(t)}}
 function servPost(path,body,timeoutMs){
  return servFetch(path,{method:"POST",
   headers:{"Content-Type":"application/json"},
   body:JSON.stringify(body)},timeoutMs)}
+/* repete uma CONSULTA idempotente com backoff; nunca usar para criar
+   cobrança. onRetry(n,total) atualiza a mensagem na tela. */
+async function servRetry(fn,onRetry,isActive){
+ let lastErr=null;
+ for(let i=0;i<=SERV_RETRY_DELAYS.length;i++){
+  if(isActive&&!isActive())throw lastErr||new Error("cancelado");
+  try{return await fn()}catch(e){
+   lastErr=e;
+   if(!servRetryable(e)||i>=SERV_RETRY_DELAYS.length)throw e;
+   if(onRetry)onRetry(i+2,SERV_RETRY_DELAYS.length+1);
+   await servSleep(SERV_RETRY_DELAYS[i])}}
+ throw lastErr}
 function stopPixPoll(){if(pixPollT){clearTimeout(pixPollT);pixPollT=null}}
-function pixReset(){pixGen++;stopPixPoll();
- /* cancelar na tela não apaga o pendente: se o Pix já foi pago, a
+/* retoma na tela o Pix pendente guardado neste aparelho (mesmo QR /
+   copia-e-cola), sem gerar cobrança nova */
+function pendResumeToUI(){
+ const p=pendGet();if(!p)return false;
+ pix.email=p.email||pix.email;pix.plano=p.plano||pix.plano;
+ if(p.copiaECola||p.qrCodeBase64){
+  pix.cobranca={orderId:p.orderId,copiaECola:p.copiaECola||null,
+   qrCodeBase64:p.qrCodeBase64||null,expiraEm:p.expiraEm||null,
+   valor:p.valor||null,plano:p.plano};
+  if(pix.phase!=="creating"&&pix.phase!=="checking")pix.phase="waiting";
+  pix.resumed=true;
+  if(!pix.deadline||pix.deadline<Date.now())
+   pix.deadline=Date.now()+10*60e3}
+ return true}
+function pixReset(){
+ /* durante a criação não dá para "cancelar": o pedido já pode ter
+    chegado ao servidor e gerar outro Pix duplicaria a cobrança */
+ if(pix.phase==="creating"){
+  pix.msg="Aguarde: estamos gerando seu Pix. Cancelar agora e gerar outro "+
+   "pode criar dois Pix — pague só um, o que aparecer na tela.";
+  const el=$("#pix-status");if(el)el.textContent=pix.msg;return}
+ pixGen++;stopPixPoll();
+ /* sair da tela não apaga o pendente: se o Pix já foi pago, a
     conferência (manual ou na reabertura) ainda precisa do claim */
- pix.phase="idle";pix.cobranca=null;pix.msg="";pix.err="";render()}
+ pix.phase="idle";pix.cobranca=null;pix.msg="";pix.err="";
+ pix.discardArm=false;pix.resumed=false;render()}
+/* descartar o Pix pendente é explícito e em duas etapas: só quem
+   NÃO pagou deve descartar, senão perde a conferência automática */
+function pixDiscard(){
+ if(pix.phase==="creating"||pix.checking)return;
+ if(!pendGet()){pixReset();return}
+ if(!pix.discardArm){
+  pix.discardArm=true;
+  pix.msg="Descartar este Pix só se você NÃO pagou. Se já pagou, não "+
+   "descarte e não pague de novo: toque em “Já paguei, conferir agora”.";
+  render();return}
+ pendClear();attemptClear();pixGen++;stopPixPoll();
+ pix.phase="idle";pix.cobranca=null;pix.err="";
+ pix.msg="Pix pendente descartado. Se você tinha pago esse Pix e o acesso "+
+  "não liberou, não pague de novo: fale com o suporte no Instagram @viny.fit "+
+  "enviando o comprovante do Pix.";
+ render()}
 /* aplica a licença do servidor sem nunca encurtar um acesso local
    maior já existente (ex.: código manual vitalício não é rebaixado
    por uma licença menor; a licença fica guardada mesmo assim) */
@@ -1045,7 +1151,8 @@ function servActivated(email,planoId,vencimento,licenca,showToast){
  const wasLocked=actLocked();
  const changed=servApply(email,planoId,vencimento,licenca);
  stopPixPoll();pix.phase="idle";pix.cobranca=null;pix.msg="";pix.err="";actError="";
- restoreError="";showRestore=false;
+ pix.checking=false;pix.resumed=false;attemptClear();
+ restoreError="";restoreMsg="";showRestore=false;
  if(!actLocked()&&(wasLocked||view==="activate")){
   if(!S.ob){obStep=0;obData={name:personName(),level:null,obj:null,goal:3,inj:[],weight:""};
    view="onboard"}else view="home";
@@ -1059,6 +1166,8 @@ function servActivated(email,planoId,vencimento,licenca,showToast){
     " até "+actFmtDate(ACT.expD))+" ✓ Guarde o código de recuperação em Perfil.")}
  return changed}
 async function pixGenerate(){
+ /* clique duplo / toque repetido nunca cria duas cobranças */
+ if(pix.phase==="creating"||pix.phase==="checking"||pix.checking)return;
  if(actIsVitalicio()){
   pix.err="Você já tem o plano vitalício neste aparelho — não precisa comprar de novo. 💪";
   render();return}
@@ -1066,62 +1175,95 @@ async function pixGenerate(){
  if(!servEmailOk(email)){
   pix.err="Confira o e-mail: ele é usado para a cobrança e o recibo do Pix.";
   render();const i=$("#pix-email");if(i)i.focus();return}
- pix.email=email;pix.err="";pix.msg="Gerando seu Pix…";pix.phase="creating";
+ /* já existe Pix pendente neste aparelho: retoma o mesmo, sem criar
+    outro. Trocar de plano exige descartar (só se não pagou). */
+ if(pendGet()){
+  pendResumeToUI();pix.err="";
+  pix.msg="Você já tem um Pix pendente neste aparelho — retomamos o mesmo, "+
+   "sem gerar cobrança nova. Se já pagou, NÃO pague de novo: toque em "+
+   "“Já paguei, conferir agora”. Se ainda não pagou, pague este mesmo Pix "+
+   "ou descarte para escolher outro plano.";
+  pix.deadline=Math.max(pix.deadline,Date.now()+10*60e3);
+  render();startPixPoll(pixGen);return}
+ if(!servOnline()){
+  pix.err="Você está sem internet agora, então nenhum Pix foi gerado e nada "+
+   "foi cobrado. Conecte-se e toque em Gerar Pix de novo.";
+  render();return}
+ pix.email=email;pix.err="";pix.discardArm=false;pix.resumed=false;
+ pix.msg="Conectando ao servidor para gerar seu Pix…";pix.phase="creating";
  const gen=++pixGen;render();
- const slowT=setTimeout(()=>{if(gen===pixGen&&pix.phase==="creating"){
-  pix.msg="Acordando o servidor… na primeira vez do dia pode levar até 1 minuto. Não feche o app 🙂";
-  const el=$("#pix-status");if(el)el.textContent=pix.msg}},5000);
- /* um claim por tentativa de compra; o mesmo claim é reusado nas
-    retentativas de rede para o servidor reconhecer a mesma cobrança */
- const claim=randHex(32);
+ const setMsg=m=>{if(gen===pixGen&&pix.phase==="creating"){pix.msg=m;
+  const el=$("#pix-status");if(el)el.textContent=m}};
+ const stopSlow=servSlowTimers(
+  ()=>gen===pixGen&&pix.phase==="creating",setMsg,
+  "Seu Pix ainda está sendo gerado e você ainda não pagou nada.");
+ /* reutiliza o claim da tentativa anterior sem resposta (mesmo
+    e-mail/plano); isso não deduplica no servidor, por isso a tela
+    avisa que gerar de novo cria um Pix novo */
+ const prev=attemptGet();
+ const claim=(prev&&prev.email===email&&prev.plano===pix.plano)?
+  prev.claim:randHex(32);
+ attemptSave({claim:claim,email:email,plano:pix.plano,
+  createdAt:(prev&&prev.claim===claim)?prev.createdAt:Date.now(),
+  ambiguous:!!(prev&&prev.claim===claim&&prev.ambiguous)});
  try{
-  let data=null,lastErr=null;
-  for(let i=0;i<3&&gen===pixGen;i++){
-   try{
-    const body={email:email,plano:pix.plano,deviceHash:deviceHash(),
-     claimHash:sha256hex(claim)};
-    const lic=licencaGuardada();
-    if(lic&&!(lsGet(KSERV)||{}).licencaRevogada)body.licencaAtual=lic;
-    data=await servPost("/v2/cobranca",body,75000);
-    break;
-   }catch(e){lastErr=e;if(e.status)throw e;
-    if(i<2){pix.msg="A conexão falhou — tentando de novo…";
-     const el=$("#pix-status");if(el)el.textContent=pix.msg;
-     await new Promise(r=>setTimeout(r,4000*(i+1)))}}
-  }
-  if(gen!==pixGen)return;
-  if(!data)throw lastErr||new Error("sem resposta do servidor");
+  const body={email:email,plano:pix.plano,deviceHash:deviceHash(),
+   claimHash:sha256hex(claim)};
+  const lic=licencaGuardada();
+  if(lic&&!(lsGet(KSERV)||{}).licencaRevogada)body.licencaAtual=lic;
+  /* tentativa ÚNICA (timeout longo para o servidor acordar): repetir
+     sozinho após rede/timeout poderia criar um segundo Pix */
+  const data=await servPost("/v2/cobranca",body,90000);
   if(!data.copiaECola&&!data.qrCodeBase64)
    throw new Error("o servidor não devolveu o QR Code");
   const orderId=data.orderId||data.id;
   if(!orderId||!data.intent)
    throw new Error("o servidor não devolveu os dados da cobrança");
+  attemptClear();
+  /* guarda também QR/copia-e-cola para retomar o MESMO Pix se o app
+     fechar antes do pagamento */
   pendSave({orderId:orderId,claim:claim,intent:data.intent,
-   email:email,plano:data.plano||pix.plano,createdAt:Date.now()});
-  pix.cobranca=data;pix.phase="waiting";pix.msg="";
+   email:email,plano:data.plano||pix.plano,createdAt:Date.now(),
+   copiaECola:data.copiaECola||null,qrCodeBase64:data.qrCodeBase64||null,
+   expiraEm:data.expiraEm||null,valor:data.valor||null});
+  if(gen!==pixGen){if(pix.phase==="creating")pix.phase="idle";return} /* ativou por outro caminho: pendente fica guardado */
+  pix.cobranca=data;pix.phase="waiting";pix.msg="";pixPollDelay=6000;
   servSave(email,pix.plano,(lsGet(KSERV)||{}).vencimento||null);
   pix.deadline=Date.now()+15*60e3;
   render();startPixPoll(gen);
  }catch(e){
-  if(gen!==pixGen)return;
+  if(gen!==pixGen){if(pix.phase==="creating")pix.phase="idle";const a0=attemptGet();if(a0&&!e.status){a0.ambiguous=true;attemptSave(a0)}return}
   pix.phase="idle";pix.msg="";
-  pix.err=e.status===409?
-   "Você já tem o plano vitalício — não precisa comprar de novo. 💪":
-   e.status===410?
-   "Esta versão do app ficou antiga para pagamentos. Atualize o VinyFit e tente de novo — você não pagou nada ainda.":
-   e.status?
-   "Não deu para gerar o Pix ("+e.message+"). Confira os dados e tente de novo.":
-   "Não conseguimos falar com o servidor agora. Confira sua internet e toque em Gerar Pix de novo — você não pagou nada ainda.";
+  if(e.status===409){attemptClear();
+   pix.err="Você já tem o plano vitalício — não precisa comprar de novo. 💪"}
+  else if(e.status===410){attemptClear();
+   pix.err="Esta versão do app ficou antiga para pagamentos. Atualize o VinyFit e tente de novo — você não pagou nada ainda."}
+  else if(e.status&&e.status<500&&e.status!==429){attemptClear();
+   pix.err="Não deu para gerar o Pix ("+e.message+"). Confira os dados e tente de novo — você não pagou nada ainda."}
+  else{
+   /* rede/timeout/5xx: não sabemos se o servidor gerou o Pix.
+      Mantém a tentativa salva e avisa que repetir cria Pix novo. */
+   const a=attemptGet();if(a){a.ambiguous=true;attemptSave(a)}
+   pix.err=(e.timeout?
+     "O servidor demorou demais e não vimos a resposta. ":
+     e.status===429?
+     "Muitas tentativas seguidas — o servidor pediu uma pausa. Aguarde cerca de 1 minuto. ":
+     "A conexão falhou e não vimos a resposta do servidor. ")+
+    "Não sabemos se um Pix chegou a ser gerado, mas você ainda NÃO pagou "+
+    "nada (nenhum QR foi mostrado). Ao tocar em “Gerar um Pix novo”, um "+
+    "Pix NOVO será criado: pague só o Pix que aparecer na tela, uma única "+
+    "vez. Se você já pagou algum Pix do VinyFit, não pague de novo — "+
+    "confira pelo botão “Já paguei” ou fale com o suporte no Instagram @viny.fit."}
   render();
- }finally{clearTimeout(slowT)}}
+ }finally{stopSlow()}}
 /* confere o status da cobrança pendente deste aparelho (claim+intent,
-   nunca e-mail). Devolve a resposta ou lança erro de rede/servidor. */
+   nunca e-mail). Consulta idempotente: pode repetir sem cobrar. */
 async function pixStatusOnce(){
  const p=pendGet();if(!p)return null;
  const d=await servPost("/v2/cobranca/status",
   {orderId:p.orderId,claim:p.claim,deviceHash:deviceHash(),intent:p.intent},45000);
  if(d.ativo){
-  pendClear();
+  pendClear();attemptClear();
   servActivated(p.email,d.plano||p.plano,d.vencimento,d.licenca,true);
   return d}
  const st=String(d.status||"").toLowerCase();
@@ -1129,7 +1271,8 @@ async function pixStatusOnce(){
      "refunded","revoked","reembolsado","revogado"].indexOf(st)>=0){
   pendClear();
   pix.msg="Essa cobrança foi encerrada sem confirmação de pagamento. "+
-   "Se você pagou e algo deu errado, chama a gente no Instagram @viny.fit. "+
+   "Se você pagou e algo deu errado, não pague de novo: chama a gente no "+
+   "Instagram @viny.fit enviando o comprovante do Pix. "+
    "Se não pagou, é só gerar um Pix novo.";
   if(pix.phase==="waiting"){pix.phase="idle";pix.cobranca=null}
   render()}
@@ -1139,58 +1282,74 @@ function startPixPoll(gen){
  const step=async()=>{
   if(gen!==pixGen)return;
   if(!pendGet())return;
-  try{const d=await pixStatusOnce();
+  let ok=false;
+  try{const d=await pixStatusOnce();ok=true;pixPollDelay=6000;
    if(d&&d.ativo)return;
-  }catch(e){/* sem conexão ou servidor acordando: continua conferindo */}
+  }catch(e){/* sem conexão ou servidor acordando: backoff e continua */}
   if(gen!==pixGen||!pendGet())return;
   if(Date.now()>pix.deadline){
    if(pix.phase==="waiting"){
-    pix.msg="Ainda não vimos a confirmação. Se você já pagou, toque em “Já paguei, conferir agora”. Se o Pix venceu, cancele e gere um novo.";
+    pix.msg="Ainda não vimos a confirmação. Se você já pagou, NÃO pague de "+
+     "novo: toque em “Já paguei, conferir agora”. Se ainda não pagou e o "+
+     "Pix venceu, descarte este Pix e gere um novo.";
     render()}
    return}
-  pixPollT=setTimeout(step,6000)};
+  if(!ok)pixPollDelay=Math.min(pixPollDelay*2,30000);
+  pixPollT=setTimeout(step,ok?6000:pixPollDelay)};
  pixPollT=setTimeout(step,2000)}
 /* conferência manual: "já paguei" neste aparelho (claim pendente) */
 async function pixCheck(){
+ if(pix.checking||pix.phase==="creating")return;
  const p=pendGet();
  if(!p){
   pix.err="Não há pagamento pendente neste aparelho para conferir. "+
    "O e-mail sozinho não recupera o acesso: se você já pagou em outro aparelho, "+
    "use o código de recuperação (VF-LIC-...) aqui embaixo. "+
-   "Se acabou de gerar o Pix neste aparelho e fechou o app, gere um Pix novo ou fale com a gente no Instagram @viny.fit.";
-  pix.phase="idle";render();return}
- pix.email=p.email||pix.email;pix.plano=p.plano||pix.plano;pix.err="";stopPixPoll();
- const waiting=pix.phase==="waiting";
- if(!waiting){pix.phase="checking";pix.msg="Conferindo seu pagamento…"}
- else pix.msg="Conferindo agora…";
+   "Se pagou e não liberou, não pague de novo: fale com o suporte no "+
+   "Instagram @viny.fit enviando o comprovante do Pix.";
+  if(pix.phase!=="waiting")pix.phase="idle";
+  render();return}
+ pix.email=p.email||pix.email;pix.plano=p.plano||pix.plano;pix.err="";
+ pix.discardArm=false;stopPixPoll();
+ const waiting=pix.phase==="waiting"||pendResumeToUI();
+ if(!servOnline()){
+  pix.msg="Você está sem internet agora. Seu pagamento pendente continua "+
+   "guardado neste aparelho — se já pagou, não pague de novo. Quando a "+
+   "conexão voltar, toque em “Já paguei, conferir agora”.";
+  render();return}
+ pix.checking=true;
+ if(!waiting)pix.phase="checking";
+ pix.msg="Conectando ao servidor para conferir seu pagamento…";
  const gen=pixGen;render();
- const slowT=setTimeout(()=>{if(gen===pixGen&&(pix.phase==="checking"||pix.phase==="waiting")){
-  pix.msg="Acordando o servidor… pode levar até 1 minuto na primeira vez do dia 🙂";
-  const el=$("#pix-status");if(el)el.textContent=pix.msg}},5000);
+ const setMsg=m=>{if(gen===pixGen&&pix.checking){pix.msg=m;
+  const el=$("#pix-status");if(el)el.textContent=m}};
+ const stopSlow=servSlowTimers(()=>gen===pixGen&&pix.checking,setMsg,
+  "Se você já pagou, não pague de novo: estamos só conferindo.");
  try{
-  let d=null,lastErr=null;
-  for(let i=0;i<3&&gen===pixGen;i++){
-   try{d=await pixStatusOnce();break}
-   catch(e){lastErr=e;if(e.status)throw e;
-    if(i<2)await new Promise(r=>setTimeout(r,4000*(i+1)))}
-  }
-  if(gen!==pixGen)return;
+  const d=await servRetry(()=>pixStatusOnce(),
+   (n,total)=>setMsg("Conexão instável — conferindo de novo ("+n+" de "+
+    total+"). Isso é só uma consulta: não gera cobrança nova e, se você "+
+    "já pagou, não pague de novo."),
+   ()=>gen===pixGen);
+  pix.checking=false;
   if(d&&d.ativo)return; /* servActivated já cuidou da tela */
   if(!pendGet())return; /* cobrança encerrada: mensagem já mostrada */
   pix.msg="Ainda não encontramos pagamento confirmado para essa cobrança. "+
-   "Se você acabou de pagar, aguarde alguns segundos e confira de novo.";
-  if(!waiting)pix.phase="idle";
-  else pix.deadline=Math.max(pix.deadline,Date.now()+5*60e3);
-  pix.deadline=Math.max(pix.deadline,Date.now()+5*60e3);startPixPoll(gen);
+   "Se você acabou de pagar, aguarde alguns segundos e toque em conferir "+
+   "de novo — não pague outra vez. Se ainda não pagou, pague este mesmo Pix.";
+  if(!waiting&&pix.phase==="checking")pix.phase="idle";
+  pix.deadline=Math.max(pix.deadline,Date.now()+5*60e3);
+  pixPollDelay=6000;startPixPoll(gen);
   render();
  }catch(e){
-  if(gen!==pixGen)return;
-  if(!waiting)pix.phase="idle";
-  pix.msg=e.status===410?
-   "Esta versão do app ficou antiga para conferir pagamentos. Atualize o VinyFit e tente de novo.":
-   "Não conseguimos falar com o servidor agora. Confira sua internet e tente de novo em instantes — seu pagamento pendente continua guardado neste aparelho.";
+  pix.checking=false;
+  if(!waiting&&pix.phase==="checking")pix.phase="idle";
+  pix.msg=servErrText(e,"Seu pagamento pendente continua guardado neste "+
+   "aparelho e, se você já pagou, não pague de novo.");
+  pix.deadline=Math.max(pix.deadline,Date.now()+5*60e3);
+  startPixPoll(gen);
   render();
- }finally{clearTimeout(slowT)}}
+ }finally{stopSlow();pix.checking=false}}
 function pixCopyFallback(done){
  const t=$("#pix-code");
  if(t){t.focus();t.select();
@@ -1212,19 +1371,31 @@ function licCopy(){
  if(navigator.clipboard&&navigator.clipboard.writeText)
   navigator.clipboard.writeText(code).then(done).catch(fallback);
  else fallback()}
-/* restaurar em outro aparelho com o código de recuperação VF-LIC-... */
+/* restaurar em outro aparelho com o código de recuperação VF-LIC-...
+   Validar licença é consulta idempotente: retry com backoff é seguro. */
 async function restoreLicense(raw){
+ if(restoreBusy)return;
  const licenca=String(raw||"").trim().replace(/\s+/g,"")
   .replace(/^VF-LIC-/i,"");
  if(licenca.length<10){
   restoreError="Cole o código de recuperação completo, que começa com VF-LIC-.";
   render();const i=$("#lic-restore");if(i){i.value=raw;i.focus()}return}
- if(restoreBusy)return;
- restoreBusy=true;restoreError="";render();
+ if(!servOnline()){
+  restoreError="Você está sem internet agora. Seu código continua válido: "+
+   "conecte-se e toque em “Restaurar meu acesso” de novo.";
+  render();const i=$("#lic-restore");if(i){i.value=raw;i.focus()}return}
+ restoreBusy=true;restoreError="";
+ restoreMsg="Conectando ao servidor para validar seu código…";render();
+ const setMsg=m=>{if(restoreBusy){restoreMsg=m;
+  const el=$("#restore-status");if(el)el.textContent=m}};
+ const stopSlow=servSlowTimers(()=>restoreBusy,setMsg,
+  "Estamos só conferindo seu código, sem cobrança nova.");
  try{
-  const d=await servPost("/v2/licenca/validar",
-   {licenca:licenca,deviceHash:deviceHash()},60000);
-  restoreBusy=false;
+  const d=await servRetry(()=>servPost("/v2/licenca/validar",
+   {licenca:licenca,deviceHash:deviceHash()},45000),
+   (n,total)=>setMsg("Conexão instável — conferindo de novo ("+n+" de "+
+    total+"). Isso é só uma consulta, sem cobrança nova."));
+  restoreBusy=false;restoreMsg="";
   if(d.ativo){
    servActivated(d.email||null,d.plano,d.vencimento,d.licenca||licenca,true);
    if(actLocked())toast("Código válido, mas o plano já venceu. Renove pelo Pix para voltar. 🙂");
@@ -1235,14 +1406,16 @@ async function restoreLicense(raw){
    "Esse código não está ativo: ele pode ter vencido. Confira se colou o código inteiro ou renove pelo Pix aqui no app.";
   render();const i=$("#lic-restore");if(i){i.value=raw;i.focus()}
  }catch(e){
-  restoreBusy=false;
+  restoreBusy=false;restoreMsg="";
   restoreError=e.status===410?
    "Esta versão do app ficou antiga para restaurar o acesso. Atualize o VinyFit e tente de novo.":
+   e.status===429?
+   "Muitas conferências seguidas — o servidor pediu uma pausa. Aguarde cerca de 1 minuto e tente de novo.":
    e.status?
    "Código de recuperação inválido. Confira se colou o código inteiro, sem cortar o começo nem o fim.":
-   "Não conseguimos falar com o servidor agora (ele pode estar acordando). Confira sua internet e tente de novo em instantes.";
+   servErrText(e,"Seu código não foi gasto nem alterado.");
   render();const i=$("#lic-restore");if(i){i.value=raw;i.focus()}
- }}
+ }finally{stopSlow();restoreBusy=false}}
 function licRevogadaInfo(d){
  if(!d||typeof d!=="object")return false;
  const st=String(d.status||d.codigo||d.code||d.erro||"").toLowerCase();
@@ -1263,14 +1436,15 @@ function aplicarRevogacao(licenca,planoId,vencimento){
  lsSet(KACT,ACT);
  toast("Sua assinatura foi revogada ou reembolsada, então o acesso pago foi encerrado neste aparelho. Seus treinos e dados continuam guardados.");
  render();return true}
-/* Na abertura (1x): retoma cobrança pendente recente e valida a
-   licença guardada em silêncio. Offline/servidor dormindo mantém o
-   acesso local até o vencimento (tolerância). */
+/* Na abertura (1x): retoma cobrança pendente recente (mesmo Pix na
+   tela, sem gerar outro) e valida a licença guardada em silêncio.
+   Offline/servidor dormindo mantém o acesso local até o vencimento
+   (tolerância). */
 async function servCheckOnBoot(){
  if(servBootChecked)return;servBootChecked=true;
  const p=pendGet();
  if(p){
-  pix.email=p.email||pix.email;pix.plano=p.plano||pix.plano;
+  pendResumeToUI();
   pix.deadline=Date.now()+10*60e3;
   const gen=++pixGen;
   startPixPoll(gen);
@@ -1295,6 +1469,31 @@ async function servCheckOnBoot(){
    aplicarRevogacao(licenca,e.data.plano,e.data.vencimento);
   /* offline/servidor dormindo/erro comum: tolerância, vale o local */
  }}
+/* voltou a internet / app voltou para a frente com Pix pendente:
+   retoma a conferência do mesmo Pix, sem gerar cobrança nova */
+function servResumePending(){
+ if(!pendGet()||pix.checking||pix.phase==="creating")return;
+ pendResumeToUI();
+ pix.deadline=Math.max(pix.deadline,Date.now()+5*60e3);
+ startPixPoll(pixGen)}
+if(typeof window!=="undefined"&&window.addEventListener){
+ window.addEventListener("online",servResumePending);
+ document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden)servResumePending()})}
+/* suporte: único canal conhecido é o Instagram @viny.fit */
+function suporteHTML(){
+ return '<div style="margin-top:14px"><b>Suporte</b>'+
+  '<p class="mut small" style="margin:4px 0 0">Precisa de ajuda com pagamento '+
+  'ou acesso? Chama no Instagram <a href="https://instagram.com/viny.fit" '+
+  'target="_blank" rel="noopener" style="color:var(--org);font-weight:800">@viny.fit</a> '+
+  'por mensagem privada. Para agilizar, envie: o plano escolhido, a data e a '+
+  'hora do pagamento, o e-mail usado na compra e o comprovante do Pix.</p>'+
+  '<p class="mut small" style="margin:8px 0 0"><b>Nunca envie em público</b> '+
+  '(comentários, stories ou grupos) o seu código de recuperação VF-LIC-... nem '+
+  'qualquer senha: quem tiver o código pode usar sua assinatura. Só compartilhe '+
+  'o código em conversa privada com o @viny.fit se o suporte pedir, conferindo '+
+  'antes se o usuário é exatamente <b>@viny.fit</b>. Se já pagou e não liberou, '+
+  '<b>não pague de novo</b> — envie o comprovante que a gente confere.</p></div>'}
 function vActivation(){
  const st=actStatus(),expired=st.state==="expired",changing=st.state==="active";
  const returning=!expired&&!changing&&S.ob;
@@ -1313,7 +1512,9 @@ function vActivation(){
   (expired||changing||returning?"":'<ul class="actbenefits"><li>Treinos de força, cárdio e desafios</li>'+
    "<li>Biblioteca animada de exercícios</li><li>Água, peso, recordes e conquistas</li></ul>")+"</div>";
  /* ---- pagamento Pix pelo servidor ---- */
- const busy=pix.phase==="creating"||pix.phase==="checking";
+ if(pix.phase==="idle")pendResumeToUI(); /* retoma o mesmo Pix pendente */
+ const pend=pendGet(),attempt=attemptGet();
+ const busy=pix.phase==="creating"||pix.phase==="checking"||pix.checking;
  const vitalicio=actIsVitalicio();
  h+='<div class="card"><b>'+(vitalicio?"Plano vitalício":changing||expired?"Renovar pelo Pix":"Pagar com Pix")+"</b>";
  if(vitalicio){
@@ -1322,6 +1523,8 @@ function vActivation(){
  if(pix.phase==="waiting"&&pix.cobranca){
   const pl=ACT_PLANS.find(p=>SERV_BY_TYPE[p[0]]===pix.plano)||ACT_PLANS[3];
   const qr=pix.cobranca.qrCodeBase64;
+  if(pix.resumed)
+   h+='<div class="warn" role="status" style="margin:8px 0 0">↩️ Compra pendente retomada neste aparelho — é o mesmo Pix de antes, sem cobrança nova.</div>';
   h+='<p class="mut small" style="margin:4px 0 0">Plano <b>'+pl[1]+"</b> · "+pl[3]+
    " para <b>"+esc(pix.email)+"</b>. Pague pelo QR Code ou pelo copia-e-cola — "+
    "a liberação é automática assim que o Pix confirmar. Depois de pagar, guarde o "+
@@ -1338,9 +1541,20 @@ function vActivation(){
    '<span id="pix-status">'+esc(pix.msg||
     "Aguardando a confirmação do Pix… conferimos automaticamente, pode deixar esta tela aberta.")+
    "</span></div>"+
-   '<button class="btn ghost" data-act="pix-check" style="margin-top:12px">Já paguei, conferir agora</button>'+
-   '<button class="btn ghost" data-act="pix-reset" style="margin-top:10px">Cancelar e escolher outro plano</button>';
+   '<p class="mut small" style="margin-top:10px"><b>Se você já pagou, não pague de novo.</b> '+
+   'A conferência é automática; se demorar, toque em conferir agora. Guarde o comprovante do Pix.</p>'+
+   '<button class="btn ghost" data-act="pix-check" style="margin-top:12px"'+(pix.checking?" disabled":"")+">"+
+   (pix.checking?"Conferindo…":"Já paguei, conferir agora")+"</button>"+
+   '<button class="btn ghost" data-act="pix-discard" style="margin-top:10px"'+(pix.checking?" disabled":"")+">"+
+   (pix.discardArm?"Confirmar: não paguei, descartar este Pix":"Não paguei, descartar e escolher outro plano")+"</button>";
  }else{
+  if(pend&&pix.phase!=="creating")
+   h+='<div class="warn" role="status" style="margin:8px 0 0">⏳ Você tem um pagamento pendente neste aparelho'+
+    (pend.plano?" (plano "+esc(pend.plano)+")":"")+'. Se já pagou, <b>não pague de novo</b>: '+
+    'toque em “Já paguei neste aparelho, conferir”. Gerar outro Pix só depois de descartar este, e só se você não pagou.</div>';
+  if(attempt&&attempt.ambiguous&&!pend&&pix.phase!=="creating")
+   h+='<div class="warn" role="status" style="margin:8px 0 0">⚠️ A tentativa anterior não teve resposta do servidor. '+
+    'Você ainda não pagou nada. Gerar de novo cria um <b>Pix novo</b> — pague só o que aparecer na tela, uma única vez.</div>';
   h+='<p class="mut small" style="margin:4px 0 14px">Sem renovação automática: você paga só quando quiser continuar.</p>'+
    '<label for="pix-email"><b>Seu e-mail</b></label>'+
    '<input type="email" id="pix-email" placeholder="voce@email.com" autocomplete="email" '+
@@ -1360,11 +1574,16 @@ function vActivation(){
   if(busy)
    h+='<div class="pixstatus" role="status"><span class="spin" aria-hidden="true"></span>'+
     '<span id="pix-status">'+esc(pix.msg)+"</span></div>"+
-    '<button class="btn ghost" data-act="pix-reset" style="margin-top:12px">Cancelar</button>';
+    (pix.phase==="creating"?
+     '<p class="mut small" style="margin-top:10px;text-align:center">Aguarde nesta tela: cancelar e gerar outro Pix pode criar duas cobranças.</p>':
+     '<button class="btn ghost" data-act="pix-reset" style="margin-top:12px">Voltar (o pagamento pendente continua guardado)</button>');
   else{
    if(pix.msg)h+='<div class="pixstatus" role="status"><span id="pix-status">'+esc(pix.msg)+"</span></div>";
-   h+='<button class="btn" data-act="pix-generate" style="margin-top:6px">Gerar Pix e liberar meu acesso</button>'+
-    '<button class="btn ghost" data-act="pix-check" style="margin-top:10px">Já paguei neste aparelho, conferir</button>';
+   h+='<button class="btn" data-act="pix-generate" style="margin-top:6px">'+
+    (pend?"Ver meu Pix pendente":attempt&&attempt.ambiguous?"Gerar um Pix novo":"Gerar Pix e liberar meu acesso")+"</button>"+
+    '<button class="btn ghost" data-act="pix-check" style="margin-top:10px">Já paguei neste aparelho, conferir</button>'+
+    (pend?'<button class="btn ghost" data-act="pix-discard" style="margin-top:10px">'+
+     (pix.discardArm?"Confirmar: não paguei, descartar este Pix":"Não paguei, descartar este Pix")+"</button>":"");
   }
  }
  h+="</div>";
@@ -1381,14 +1600,18 @@ function vActivation(){
  /* ---- código de recuperação (licença) ---- */
  if(showRestore||restoreError){
   h+='<div class="card"><label for="lic-restore"><b>Código de recuperação</b></label>'+
-   '<p class="mut small" style="margin:4px 0 0">Já pagou e trocou de aparelho ou reinstalou? Cole aqui o código que começa com <b>VF-LIC-</b>.</p>'+
+   '<p class="mut small" style="margin:4px 0 0">Já pagou e trocou de aparelho ou reinstalou? Cole aqui o código que começa com <b>VF-LIC-</b>, '+
+   'que você guardou de Perfil → Assinatura no aparelho anterior. O e-mail da compra, sozinho, não restaura o acesso.</p>'+
    '<textarea id="lic-restore" class="pixcode" rows="3" placeholder="VF-LIC-..." autocomplete="off" '+
    'autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Código de recuperação" '+
    'style="margin-top:10px;text-transform:none"></textarea>'+
    (restoreError?'<p class="acterr" role="alert" style="text-align:left">'+esc(restoreError)+"</p>":"")+
+   (restoreBusy?'<div class="pixstatus" role="status"><span class="spin" aria-hidden="true"></span>'+
+    '<span id="restore-status">'+esc(restoreMsg)+"</span></div>":"")+
    '<button class="btn" data-act="lic-restore-submit" style="margin-top:14px"'+(restoreBusy?" disabled":"")+">"+
    (restoreBusy?"Conferindo…":"Restaurar meu acesso")+"</button>"+
-   '<p class="mut small" style="margin-top:12px;text-align:center">Esse código é como uma senha: quem tiver ele pode usar seu acesso. Não compartilhe.</p></div>';
+   '<p class="mut small" style="margin-top:12px;text-align:center">Esse código é como uma senha: quem tiver ele pode usar seu acesso. '+
+   'Não compartilhe nem envie em público (comentários, stories ou grupos).</p></div>';
  }else{
   h+='<button class="btn ghost" data-act="lic-restore-toggle" style="margin-bottom:14px">🔐 Já tenho código de recuperação</button>';
  }
@@ -1407,9 +1630,7 @@ function vActivation(){
   h+='<button class="btn ghost" data-act="act-code-toggle" style="margin-bottom:14px">🔑 Tenho um código de ativação manual</button>';
  }
  if(changing)h+='<button class="btn ghost" data-act="act-cancel" style="margin-bottom:14px">Voltar sem trocar</button>';
- h+='<div class="card"><p class="mut small">Pagou e algo deu errado, ou prefere falar com a gente? '+
-  'Chama no Instagram <a href="https://instagram.com/viny.fit" target="_blank" rel="noopener" '+
-  'style="color:var(--org);font-weight:800">@viny.fit</a> que a gente resolve.</p>'+
+ h+='<div class="card">'+suporteHTML()+
   '<p style="margin-top:14px;text-align:center"><button data-act="terms-open" data-v="activate" '+
   'style="color:var(--org);font-weight:800;text-decoration:underline">📄 Ler os Termos de Uso</button></p></div>';
  return h}
@@ -1424,12 +1645,22 @@ function licencaHTML(){
  return '<div style="margin-top:14px"><b>Código de recuperação</b>'+
   '<p class="mut small" style="margin:4px 0 0">'+
   (type?"Licença do plano <b>"+esc(actLabel(type).toLowerCase())+"</b>"+(vencTxt?", "+vencTxt:"")+". ":"")+
-  "Guarde este código em lugar seguro: ele é <b>como uma senha</b> para restaurar seu acesso "+
-  "em outro aparelho. <b>Não compartilhe</b> — quem tiver o código pode usar sua assinatura. "+
+  "Guarde este código <b>fora deste aparelho</b> (copie e salve em lugar seguro, "+
+  "como seu gerenciador de senhas ou uma anotação privada): ele é <b>como uma senha</b> "+
+  "e é a forma de restaurar seu acesso ao trocar de aparelho ou reinstalar o app. "+
+  "No aparelho novo: abra o VinyFit → “Já tenho código de recuperação” → cole o código. "+
+  "<b>Não compartilhe</b> — quem tiver o código pode usar sua assinatura — e nunca envie "+
+  "em público (comentários, stories ou grupos). "+
   "O e-mail do pagamento, sozinho, não recupera o acesso.</p>"+
   '<textarea id="lic-code" class="pixcode" readonly rows="3" style="margin-top:10px" '+
   'aria-label="Seu código de recuperação">'+esc(code)+"</textarea>"+
   '<button class="btn ghost" data-act="lic-copy" style="margin-top:10px">Copiar código de recuperação</button></div>'}
+function pendenteHTML(){
+ const p=pendGet();if(!p)return "";
+ return '<div class="warn" role="status" style="margin-top:14px">⏳ Pagamento pendente neste aparelho'+
+  (p.plano?" (plano "+esc(p.plano)+")":"")+'. Se você já pagou, <b>não pague de novo</b>: '+
+  'confira a confirmação. Se ainda não pagou, use o mesmo Pix guardado.</div>'+
+  '<button class="btn ghost" data-act="pix-resume" style="margin-top:10px">Conferir pagamento pendente</button>'}
 function assinaturaHTML(){
  const st=actStatus();
  let h='<p class="lbl">Assinatura</p><div class="card">';
@@ -1437,7 +1668,7 @@ function assinaturaHTML(){
   h+="<b>Sem assinatura ativa</b>"+
    '<p class="mut small" style="margin:4px 0 12px">Escolha um plano e pague pelo Pix aqui no app, restaure com seu código de recuperação (VF-LIC-...) ou digite um código de ativação manual.</p>'+
    '<button class="btn" data-act="act-change">Ver planos e ativar</button>'+
-   licencaHTML()+"</div>";
+   pendenteHTML()+licencaHTML()+suporteHTML()+"</div>";
   return h}
  const semVenc=ACT.type==="V";
  h+='<div class="row" style="align-items:center"><div><b style="font-size:1.15rem">'+
@@ -1455,10 +1686,12 @@ function assinaturaHTML(){
   h+='<p class="mut small" style="margin-top:14px">A <b>recuperação só pelo e-mail acabou</b>: '+
    "o e-mail não é senha. Seu acesso atual continua neste aparelho; quando renovar ou comprar pelo Pix, "+
    "guarde o código de recuperação (VF-LIC-...) que aparecer aqui.</p>";
+ h+=pendenteHTML();
  if(semVenc)
-  h+='<p class="mut small" style="margin-top:14px">Plano vitalício ativo — não precisa renovar nem comprar de novo. 💪</p></div>';
+  h+='<p class="mut small" style="margin-top:14px">Plano vitalício ativo — não precisa renovar nem comprar de novo. 💪</p>';
  else
-  h+='<button class="btn ghost" data-act="act-change" style="margin-top:14px">Renovar ou trocar de plano</button></div>';
+  h+='<button class="btn ghost" data-act="act-change" style="margin-top:14px">Renovar ou trocar de plano</button>';
+ h+=suporteHTML()+"</div>";
  return h}
 function actBannerHTML(){
  const st=actStatus();
@@ -4307,6 +4540,8 @@ document.addEventListener("click",e=>{
    case "pix-check":pixCheck();break;
    case "pix-copy":pixCopy();break;
    case "pix-reset":pixReset();break;
+   case "pix-discard":pixDiscard();break;
+   case "pix-resume":view="activate";actError="";pendResumeToUI();render();pixCheck();break;
    case "lic-copy":licCopy();break;
    case "lic-restore-toggle":showRestore=true;restoreError="";preserveScroll=true;render();
      setTimeout(()=>{const i=$("#lic-restore");if(i)i.focus()},80);break;
