@@ -943,25 +943,67 @@ function actRegisterFail(){const t=lsGet(KTRY)||{n:0,until:0};
  lsSet(KTRY,t);return actTryLockSecs()}
 function actClearFails(){lsSet(KTRY,null)}
 function actTrialAvailable(){return !ACT&&!lsGet(KTRIAL)}
-/* ============ servidor de cobrança (Pix) ============
-   POST /cobranca {email, plano} gera o Pix no Mercado Pago e devolve
-   QR Code + copia-e-cola; GET /ativacao?email= diz se está ativo, o
-   plano e o vencimento (o servidor confere o pagamento pendente nessa
-   consulta). O servidor só libera ou estende o acesso: nunca encurta
-   nem revoga o que já vale neste aparelho — sem internet, vale o
-   vencimento local. O plano grátis do Render pode levar 30–50s para
-   acordar, então as chamadas esperam e tentam de novo com mensagem
-   amigável, sem erro seco. */
+/* ============ servidor de cobrança (Pix) — contrato v2 ============
+   O e-mail é só para cobrança/recibo: NÃO é senha e não recupera acesso
+   sozinho. Quem prova a compra é o "claim": segredo aleatório gerado
+   neste aparelho, do qual o servidor recebe só o hash na criação da
+   cobrança e o segredo na conferência do status daquela cobrança.
+   Ao aprovar, o servidor emite uma licença assinada; o código de
+   recuperação (VF-LIC-...) é essa licença e funciona como senha para
+   restaurar em outro aparelho. Licença, claim e deviceId ficam fora
+   do estado principal (não entram no backup manual do app).
+   Sem internet ou com o servidor dormindo, vale o vencimento local
+   (tolerância offline); só revogação/reembolso explícitos do servidor
+   bloqueiam o acesso daquela licença. O plano grátis do Render pode
+   levar 30–50s para acordar, então as chamadas esperam e tentam de
+   novo com mensagem amigável, sem erro seco. */
 const SERV_URL="https://vinyfit-servidor-1.onrender.com";
 const KSERV="calisthenicsHome.SERV";
+const KDEV="calisthenicsHome.DEVICE",KPEND="calisthenicsHome.PIXPEND";
 const SERV_PLANOS={semanal:"S",mensal:"M",anual:"A",vitalicio:"V"};
 const SERV_BY_TYPE={S:"semanal",M:"mensal",A:"anual",V:"vitalicio"};
+const PEND_MAX_MS=7*24*3600e3; /* pendente mais velho que isso é limpo */
 let pix={phase:"idle",email:(lsGet(KSERV)||{}).email||"",plano:"anual",
  msg:"",err:"",cobranca:null,deadline:0};
 let pixPollT=null,pixGen=0,showCode=false,servBootChecked=false;
+let showRestore=false,restoreError="",restoreBusy=false;
 function servEmailOk(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e||"")}
-function servSave(email,plano,vencimento){
- lsSet(KSERV,{email:email,plano:plano||null,vencimento:vencimento||null,checkedAt:Date.now()})}
+/* segredo aleatório forte em hex (deviceId e claim de compra) */
+function randHex(bytes){
+ const a=new Uint8Array(bytes);
+ if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);
+ else for(let i=0;i<bytes;i++)a[i]=Math.floor(Math.random()*256);
+ return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("")}
+function deviceId(){
+ let d=lsGet(KDEV);
+ if(!d||typeof d.id!=="string"||d.id.length<32){
+  d={id:randHex(32),createdAt:Date.now()};lsSet(KDEV,d)}
+ return d.id}
+function deviceHash(){return sha256hex(deviceId())}
+function pendGet(){
+ const p=lsGet(KPEND);
+ if(!p||!p.orderId||!p.claim||!p.intent)return null;
+ if(Date.now()-(p.createdAt||0)>PEND_MAX_MS){lsSet(KPEND,null);return null}
+ return p}
+function pendSave(p){lsSet(KPEND,p)}
+function pendClear(){lsSet(KPEND,null)}
+function licencaGuardada(){
+ const s=lsGet(KSERV)||{};
+ if(s.licenca)return s.licenca;
+ if(ACT&&ACT.licenca)return ACT.licenca;
+ return null}
+function licCode(){const l=licencaGuardada();return l?"VF-LIC-"+l:null}
+function actIsVitalicio(){
+ return !!(ACT&&ACT.type==="V"&&actStatus().state==="active")}
+/* guarda e-mail/plano/vencimento/licença sem apagar o que já existia */
+function servSave(email,plano,vencimento,licenca){
+ const old=lsGet(KSERV)||{};
+ lsSet(KSERV,{email:email||old.email||null,
+  plano:plano||old.plano||null,
+  vencimento:vencimento!==undefined?vencimento:(old.vencimento||null),
+  licenca:licenca!==undefined?licenca:(old.licenca||null),
+  licencaRevogada:licenca?false:!!old.licencaRevogada,
+  checkedAt:Date.now()})}
 async function servFetch(path,opts,timeoutMs){
  opts=opts||{};
  const ctl=("AbortController" in window)?new AbortController():null;
@@ -969,55 +1011,78 @@ async function servFetch(path,opts,timeoutMs){
  try{
   const r=await fetch(SERV_URL+path,Object.assign({},opts,ctl?{signal:ctl.signal}:{}));
   const data=await r.json().catch(()=>({}));
-  if(!r.ok){const e=new Error(data.erro||("o servidor respondeu "+r.status));
-   e.status=r.status;throw e}
+  if(!r.ok){const e=new Error(data.erro||data.message||("o servidor respondeu "+r.status));
+   e.status=r.status;e.data=data;throw e}
   return data;
  }finally{if(t)clearTimeout(t)}}
+function servPost(path,body,timeoutMs){
+ return servFetch(path,{method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify(body)},timeoutMs)}
 function stopPixPoll(){if(pixPollT){clearTimeout(pixPollT);pixPollT=null}}
 function pixReset(){pixGen++;stopPixPoll();
+ /* cancelar na tela não apaga o pendente: se o Pix já foi pago, a
+    conferência (manual ou na reabertura) ainda precisa do claim */
  pix.phase="idle";pix.cobranca=null;pix.msg="";pix.err="";render()}
-/* aplica a resposta do servidor sem nunca encurtar o acesso local */
-function servApply(email,planoId,vencimento){
+/* aplica a licença do servidor sem nunca encurtar um acesso local
+   maior já existente (ex.: código manual vitalício não é rebaixado
+   por uma licença menor; a licença fica guardada mesmo assim) */
+function servApply(email,planoId,vencimento,licenca){
  const type=SERV_PLANOS[planoId];if(!type)return false;
- servSave(email,planoId,vencimento);
+ servSave(email,planoId,vencimento,licenca||undefined);
  const vd=vencimento?new Date(vencimento):null;
- const expD=vd&&!isNaN(vd)?actDayNum(vd):actDayNum(new Date(2099,11,31));
- if(ACT&&actStatus().state==="active"&&ACT.expD>=expD)return false;
- ACT={type:type,hash:"servidor",src:"servidor",email:email,plano:planoId,
+ const expD=vd&&!isNaN(vd)?actDayNum(vd):
+  (type==="V"?actDayNum(new Date(2099,11,31)):actTodayNum());
+ if(ACT&&actStatus().state==="active"&&ACT.expD>=expD){
+  if(ACT.src==="servidor"&&licenca&&!ACT.licenca){
+   ACT.licenca=licenca;lsSet(KACT,ACT)}
+  return false}
+ ACT={type:type,hash:"servidor",src:"servidor",email:email||(lsGet(KSERV)||{}).email||null,
+  plano:planoId,licenca:licenca||licencaGuardada(),
   expD:expD,at:Date.now(),maxSeen:Date.now()};
  lsSet(KACT,ACT);lsSet(KTRIAL,1);return true}
-function servActivated(email,planoId,vencimento,showToast){
+function servActivated(email,planoId,vencimento,licenca,showToast){
  const wasLocked=actLocked();
- const changed=servApply(email,planoId,vencimento);
+ const changed=servApply(email,planoId,vencimento,licenca);
  stopPixPoll();pix.phase="idle";pix.cobranca=null;pix.msg="";pix.err="";actError="";
+ restoreError="";showRestore=false;
  if(!actLocked()&&(wasLocked||view==="activate")){
   if(!S.ob){obStep=0;obData={name:personName(),level:null,obj:null,goal:3,inj:[],weight:""};
    view="onboard"}else view="home";
   render()}
- else if(changed&&view==="profile"){preserveScroll=true;render()}
+ else if(view==="profile"||view==="activate"){preserveScroll=true;render()}
  if(showToast&&!actLocked()){buzz([80,40,80]);
   toast(changed?"Pagamento confirmado! 🎉 Plano "+actLabel(ACT.type).toLowerCase()+
-    (ACT.type==="V"?", sem vencimento.":", válido até "+actFmtDate(ACT.expD)+"."):
+    (ACT.type==="V"?", sem vencimento.":", válido até "+actFmtDate(ACT.expD)+
+     ". Guarde seu código de recuperação em Perfil → Assinatura."):
    "Seu acesso já está ativo"+(ACT.type==="V"?", sem vencimento.":
-    " até "+actFmtDate(ACT.expD))+" ✓")}
+    " até "+actFmtDate(ACT.expD))+" ✓ Guarde o código de recuperação em Perfil.")}
  return changed}
 async function pixGenerate(){
+ if(actIsVitalicio()){
+  pix.err="Você já tem o plano vitalício neste aparelho — não precisa comprar de novo. 💪";
+  render();return}
  const email=String(pix.email||"").trim().toLowerCase();
  if(!servEmailOk(email)){
-  pix.err="Confira o e-mail: é ele que guarda sua assinatura e libera o acesso depois do pagamento.";
+  pix.err="Confira o e-mail: ele é usado para a cobrança e o recibo do Pix.";
   render();const i=$("#pix-email");if(i)i.focus();return}
  pix.email=email;pix.err="";pix.msg="Gerando seu Pix…";pix.phase="creating";
  const gen=++pixGen;render();
  const slowT=setTimeout(()=>{if(gen===pixGen&&pix.phase==="creating"){
   pix.msg="Acordando o servidor… na primeira vez do dia pode levar até 1 minuto. Não feche o app 🙂";
   const el=$("#pix-status");if(el)el.textContent=pix.msg}},5000);
+ /* um claim por tentativa de compra; o mesmo claim é reusado nas
+    retentativas de rede para o servidor reconhecer a mesma cobrança */
+ const claim=randHex(32);
  try{
   let data=null,lastErr=null;
   for(let i=0;i<3&&gen===pixGen;i++){
    try{
-    data=await servFetch("/cobranca",{method:"POST",
-     headers:{"Content-Type":"application/json"},
-     body:JSON.stringify({email:email,plano:pix.plano})},75000);
+    const body={email:email,plano:pix.plano,deviceHash:deviceHash(),
+     claimHash:sha256hex(claim)};
+    const lic=licencaGuardada();
+    if(lic&&!(lsGet(KSERV)||{}).licencaRevogada)body.licencaAtual=lic;
+    data=await servPost("/v2/cobranca",body,75000);
     break;
    }catch(e){lastErr=e;if(e.status)throw e;
     if(i<2){pix.msg="A conexão falhou — tentando de novo…";
@@ -1028,6 +1093,11 @@ async function pixGenerate(){
   if(!data)throw lastErr||new Error("sem resposta do servidor");
   if(!data.copiaECola&&!data.qrCodeBase64)
    throw new Error("o servidor não devolveu o QR Code");
+  const orderId=data.orderId||data.id;
+  if(!orderId||!data.intent)
+   throw new Error("o servidor não devolveu os dados da cobrança");
+  pendSave({orderId:orderId,claim:claim,intent:data.intent,
+   email:email,plano:data.plano||pix.plano,createdAt:Date.now()});
   pix.cobranca=data;pix.phase="waiting";pix.msg="";
   servSave(email,pix.plano,(lsGet(KSERV)||{}).vencimento||null);
   pix.deadline=Date.now()+15*60e3;
@@ -1035,33 +1105,61 @@ async function pixGenerate(){
  }catch(e){
   if(gen!==pixGen)return;
   pix.phase="idle";pix.msg="";
-  pix.err=e.status?
+  pix.err=e.status===409?
+   "Você já tem o plano vitalício — não precisa comprar de novo. 💪":
+   e.status===410?
+   "Esta versão do app ficou antiga para pagamentos. Atualize o VinyFit e tente de novo — você não pagou nada ainda.":
+   e.status?
    "Não deu para gerar o Pix ("+e.message+"). Confira os dados e tente de novo.":
    "Não conseguimos falar com o servidor agora. Confira sua internet e toque em Gerar Pix de novo — você não pagou nada ainda.";
   render();
  }finally{clearTimeout(slowT)}}
+/* confere o status da cobrança pendente deste aparelho (claim+intent,
+   nunca e-mail). Devolve a resposta ou lança erro de rede/servidor. */
+async function pixStatusOnce(){
+ const p=pendGet();if(!p)return null;
+ const d=await servPost("/v2/cobranca/status",
+  {orderId:p.orderId,claim:p.claim,deviceHash:deviceHash(),intent:p.intent},45000);
+ if(d.ativo){
+  pendClear();
+  servActivated(p.email,d.plano||p.plano,d.vencimento,d.licenca,true);
+  return d}
+ const st=String(d.status||"").toLowerCase();
+ if(["expired","cancelled","canceled","expirado","cancelado","failed",
+     "refunded","revoked","reembolsado","revogado"].indexOf(st)>=0){
+  pendClear();
+  pix.msg="Essa cobrança foi encerrada sem confirmação de pagamento. "+
+   "Se você pagou e algo deu errado, chama a gente no Instagram @viny.fit. "+
+   "Se não pagou, é só gerar um Pix novo.";
+  if(pix.phase==="waiting"){pix.phase="idle";pix.cobranca=null}
+  render()}
+ return d}
 function startPixPoll(gen){
  stopPixPoll();
  const step=async()=>{
-  if(gen!==pixGen||pix.phase!=="waiting")return;
-  try{
-   const d=await servFetch("/ativacao?email="+encodeURIComponent(pix.email),{},25000);
-   if(gen!==pixGen||pix.phase!=="waiting")return;
-   if(d.ativo){servActivated(pix.email,d.plano||pix.plano,d.vencimento,true);return}
+  if(gen!==pixGen)return;
+  if(!pendGet())return;
+  try{const d=await pixStatusOnce();
+   if(d&&d.ativo)return;
   }catch(e){/* sem conexão ou servidor acordando: continua conferindo */}
-  if(gen!==pixGen||pix.phase!=="waiting")return;
+  if(gen!==pixGen||!pendGet())return;
   if(Date.now()>pix.deadline){
-   pix.msg="Ainda não vimos a confirmação. Se você já pagou, toque em “Já paguei, conferir agora”. Se o Pix venceu, cancele e gere um novo.";
-   render();return}
-  pixPollT=setTimeout(step,5000)};
+   if(pix.phase==="waiting"){
+    pix.msg="Ainda não vimos a confirmação. Se você já pagou, toque em “Já paguei, conferir agora”. Se o Pix venceu, cancele e gere um novo.";
+    render()}
+   return}
+  pixPollT=setTimeout(step,6000)};
  pixPollT=setTimeout(step,2000)}
-/* conferência manual: "já paguei" (na espera do Pix ou vindo de outro aparelho) */
+/* conferência manual: "já paguei" neste aparelho (claim pendente) */
 async function pixCheck(){
- const email=String(pix.email||"").trim().toLowerCase();
- if(!servEmailOk(email)){
-  pix.err="Digite o e-mail que você usou no pagamento para a gente conferir.";
-  render();const i=$("#pix-email");if(i)i.focus();return}
- pix.email=email;pix.err="";
+ const p=pendGet();
+ if(!p){
+  pix.err="Não há pagamento pendente neste aparelho para conferir. "+
+   "O e-mail sozinho não recupera o acesso: se você já pagou em outro aparelho, "+
+   "use o código de recuperação (VF-LIC-...) aqui embaixo. "+
+   "Se acabou de gerar o Pix neste aparelho e fechou o app, gere um Pix novo ou fale com a gente no Instagram @viny.fit.";
+  pix.phase="idle";render();return}
+ pix.email=p.email||pix.email;pix.plano=p.plano||pix.plano;pix.err="";stopPixPoll();
  const waiting=pix.phase==="waiting";
  if(!waiting){pix.phase="checking";pix.msg="Conferindo seu pagamento…"}
  else pix.msg="Conferindo agora…";
@@ -1072,22 +1170,25 @@ async function pixCheck(){
  try{
   let d=null,lastErr=null;
   for(let i=0;i<3&&gen===pixGen;i++){
-   try{d=await servFetch("/ativacao?email="+encodeURIComponent(email),{},60000);break}
+   try{d=await pixStatusOnce();break}
    catch(e){lastErr=e;if(e.status)throw e;
     if(i<2)await new Promise(r=>setTimeout(r,4000*(i+1)))}
   }
   if(gen!==pixGen)return;
-  if(!d)throw lastErr||new Error("sem resposta do servidor");
-  if(d.ativo){servActivated(email,d.plano||pix.plano,d.vencimento,true);return}
-  pix.msg="Ainda não encontramos pagamento confirmado para "+email+
-   ". Se você acabou de pagar, aguarde alguns segundos e confira de novo.";
+  if(d&&d.ativo)return; /* servActivated já cuidou da tela */
+  if(!pendGet())return; /* cobrança encerrada: mensagem já mostrada */
+  pix.msg="Ainda não encontramos pagamento confirmado para essa cobrança. "+
+   "Se você acabou de pagar, aguarde alguns segundos e confira de novo.";
   if(!waiting)pix.phase="idle";
   else pix.deadline=Math.max(pix.deadline,Date.now()+5*60e3);
+  pix.deadline=Math.max(pix.deadline,Date.now()+5*60e3);startPixPoll(gen);
   render();
  }catch(e){
   if(gen!==pixGen)return;
   if(!waiting)pix.phase="idle";
-  pix.msg="Não conseguimos falar com o servidor agora. Confira sua internet e tente de novo em instantes.";
+  pix.msg=e.status===410?
+   "Esta versão do app ficou antiga para conferir pagamentos. Atualize o VinyFit e tente de novo.":
+   "Não conseguimos falar com o servidor agora. Confira sua internet e tente de novo em instantes — seu pagamento pendente continua guardado neste aparelho.";
   render();
  }finally{clearTimeout(slowT)}}
 function pixCopyFallback(done){
@@ -1101,16 +1202,99 @@ function pixCopy(){
  if(navigator.clipboard&&navigator.clipboard.writeText)
   navigator.clipboard.writeText(code).then(done).catch(()=>pixCopyFallback(done));
  else pixCopyFallback(done)}
-/* na abertura: se já há e-mail do servidor, confere em silêncio.
-   Offline ou servidor dormindo não bloqueia ninguém. */
+function licCopy(){
+ const code=licCode();if(!code)return;
+ const done=()=>toast("Código de recuperação copiado ✓ Guarde em lugar seguro, ele é como uma senha.");
+ const fallback=()=>{const t=$("#lic-code");
+  if(t){t.focus();t.select();
+   try{document.execCommand("copy");done();return}catch(e){}}
+  toast("Toque e segure no código para copiar.")};
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+  navigator.clipboard.writeText(code).then(done).catch(fallback);
+ else fallback()}
+/* restaurar em outro aparelho com o código de recuperação VF-LIC-... */
+async function restoreLicense(raw){
+ const licenca=String(raw||"").trim().replace(/\s+/g,"")
+  .replace(/^VF-LIC-/i,"");
+ if(licenca.length<10){
+  restoreError="Cole o código de recuperação completo, que começa com VF-LIC-.";
+  render();const i=$("#lic-restore");if(i){i.value=raw;i.focus()}return}
+ if(restoreBusy)return;
+ restoreBusy=true;restoreError="";render();
+ try{
+  const d=await servPost("/v2/licenca/validar",
+   {licenca:licenca,deviceHash:deviceHash()},60000);
+  restoreBusy=false;
+  if(d.ativo){
+   servActivated(d.email||null,d.plano,d.vencimento,d.licenca||licenca,true);
+   if(actLocked())toast("Código válido, mas o plano já venceu. Renove pelo Pix para voltar. 🙂");
+   return}
+  const st=String(d.status||"").toLowerCase();
+  restoreError=/revog|refund|reembols|estorn/.test(st)?
+   "Esse código foi revogado ou reembolsado e não libera mais o acesso. Se foi engano, chama a gente no Instagram @viny.fit.":
+   "Esse código não está ativo: ele pode ter vencido. Confira se colou o código inteiro ou renove pelo Pix aqui no app.";
+  render();const i=$("#lic-restore");if(i){i.value=raw;i.focus()}
+ }catch(e){
+  restoreBusy=false;
+  restoreError=e.status===410?
+   "Esta versão do app ficou antiga para restaurar o acesso. Atualize o VinyFit e tente de novo.":
+   e.status?
+   "Código de recuperação inválido. Confira se colou o código inteiro, sem cortar o começo nem o fim.":
+   "Não conseguimos falar com o servidor agora (ele pode estar acordando). Confira sua internet e tente de novo em instantes.";
+  render();const i=$("#lic-restore");if(i){i.value=raw;i.focus()}
+ }}
+function licRevogadaInfo(d){
+ if(!d||typeof d!=="object")return false;
+ const st=String(d.status||d.codigo||d.code||d.erro||"").toLowerCase();
+ return /revog|refund|reembols|estorn|chargeback/.test(st)}
+/* Revogação/reembolso explícitos: bloqueia só o acesso daquela
+   licença, sem apagar dados. Se o acesso atual veio de outra fonte
+   maior/manual (ex.: código vitalício), ele é mantido. */
+function aplicarRevogacao(licenca,planoId,vencimento){
+ const old=lsGet(KSERV)||{};
+ lsSet(KSERV,Object.assign({},old,{licencaRevogada:true,checkedAt:Date.now()}));
+ if(!ACT||ACT.src!=="servidor")return false;
+ if(ACT.licenca&&licenca&&ACT.licenca!==licenca)return false;
+ const vd=vencimento?new Date(vencimento):null;
+ const licExpD=vd&&!isNaN(vd)?actDayNum(vd):
+  (planoId==="vitalicio"?actDayNum(new Date(2099,11,31)):null);
+ if(licExpD!==null&&ACT.expD>licExpD)return false;
+ ACT=Object.assign({},ACT,{expD:actTodayNum()-1,revoked:true});
+ lsSet(KACT,ACT);
+ toast("Sua assinatura foi revogada ou reembolsada, então o acesso pago foi encerrado neste aparelho. Seus treinos e dados continuam guardados.");
+ render();return true}
+/* Na abertura (1x): retoma cobrança pendente recente e valida a
+   licença guardada em silêncio. Offline/servidor dormindo mantém o
+   acesso local até o vencimento (tolerância). */
 async function servCheckOnBoot(){
  if(servBootChecked)return;servBootChecked=true;
+ const p=pendGet();
+ if(p){
+  pix.email=p.email||pix.email;pix.plano=p.plano||pix.plano;
+  pix.deadline=Date.now()+10*60e3;
+  const gen=++pixGen;
+  startPixPoll(gen);
+  /* espera a primeira conferência antes de validar a licença,
+     para não validar uma licença antiga se o Pix acabou de aprovar */
+  await new Promise(r=>setTimeout(r,3500));
+  if(pendGet()&&licencaGuardada()===null)return;
+  if(!pendGet()&&pix.phase==="idle"&&actStatus().state==="active")return;
+ }
  const saved=lsGet(KSERV);
- if(!saved||!servEmailOk(saved.email))return;
+ const licenca=licencaGuardada();
+ if(!licenca||(saved&&saved.licencaRevogada))return;
  try{
-  const d=await servFetch("/ativacao?email="+encodeURIComponent(saved.email),{},60000);
-  if(d.ativo)servActivated(saved.email,d.plano||saved.plano,d.vencimento,actLocked());
- }catch(e){/* tolerância offline: vale o vencimento guardado neste aparelho */}}
+  const d=await servPost("/v2/licenca/validar",
+   {licenca:licenca,deviceHash:deviceHash()},60000);
+  if(d.ativo)servApply(d.email||(saved&&saved.email),d.plano,
+   d.vencimento,d.licenca||licenca);
+  else if(licRevogadaInfo(d))aplicarRevogacao(licenca,d.plano,d.vencimento);
+  /* vencida sem revogação: o vencimento local já bloqueia na data */
+ }catch(e){
+  if(e.data&&licRevogadaInfo(e.data))
+   aplicarRevogacao(licenca,e.data.plano,e.data.vencimento);
+  /* offline/servidor dormindo/erro comum: tolerância, vale o local */
+ }}
 function vActivation(){
  const st=actStatus(),expired=st.state==="expired",changing=st.state==="active";
  const returning=!expired&&!changing&&S.ob;
@@ -1130,13 +1314,19 @@ function vActivation(){
    "<li>Biblioteca animada de exercícios</li><li>Água, peso, recordes e conquistas</li></ul>")+"</div>";
  /* ---- pagamento Pix pelo servidor ---- */
  const busy=pix.phase==="creating"||pix.phase==="checking";
- h+='<div class="card"><b>'+(changing||expired?"Renovar pelo Pix":"Pagar com Pix")+"</b>";
+ const vitalicio=actIsVitalicio();
+ h+='<div class="card"><b>'+(vitalicio?"Plano vitalício":changing||expired?"Renovar pelo Pix":"Pagar com Pix")+"</b>";
+ if(vitalicio){
+  h+='<p class="mut small" style="margin:4px 0 0">Você já tem o plano <b>vitalício</b> neste aparelho, sem vencimento — não precisa comprar de novo. 💪</p>';
+ }else
  if(pix.phase==="waiting"&&pix.cobranca){
   const pl=ACT_PLANS.find(p=>SERV_BY_TYPE[p[0]]===pix.plano)||ACT_PLANS[3];
   const qr=pix.cobranca.qrCodeBase64;
   h+='<p class="mut small" style="margin:4px 0 0">Plano <b>'+pl[1]+"</b> · "+pl[3]+
    " para <b>"+esc(pix.email)+"</b>. Pague pelo QR Code ou pelo copia-e-cola — "+
-   "a liberação é automática assim que o Pix confirmar.</p>";
+   "a liberação é automática assim que o Pix confirmar. Depois de pagar, guarde o "+
+   "<b>código de recuperação</b> que aparece em Perfil → Assinatura: é ele que restaura "+
+   "seu acesso se trocar de aparelho.</p>";
   if(qr)h+='<img class="pixqr" alt="QR Code do Pix para pagar o plano '+pl[1]+
    '" src="'+esc(String(qr).indexOf("data:")===0?qr:"data:image/png;base64,"+qr)+'">';
   if(pix.cobranca.copiaECola)
@@ -1156,8 +1346,9 @@ function vActivation(){
    '<input type="email" id="pix-email" placeholder="voce@email.com" autocomplete="email" '+
    'inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" '+
    'aria-label="Seu e-mail" value="'+esc(pix.email)+'" style="margin:8px 0 4px"'+(busy?" disabled":"")+">"+
-   '<p class="mut small" style="margin-bottom:14px">É ele que guarda sua assinatura: '+
-   "se trocar de celular, é só digitar o mesmo e-mail aqui.</p>"+
+   '<p class="mut small" style="margin-bottom:14px">O e-mail é para a cobrança e o recibo — '+
+   "<b>não é senha e não recupera o acesso sozinho</b>. Depois de pagar, guarde o código de "+
+   "recuperação (VF-LIC-...) em Perfil → Assinatura.</p>"+
    ACT_PLANS.slice(1).map(pl=>{
     const id=SERV_BY_TYPE[pl[0]],on=pix.plano===id;
     return '<button class="opt'+(on?" on":"")+'" data-act="pix-plan" data-v="'+id+'"'+
@@ -1173,7 +1364,7 @@ function vActivation(){
   else{
    if(pix.msg)h+='<div class="pixstatus" role="status"><span id="pix-status">'+esc(pix.msg)+"</span></div>";
    h+='<button class="btn" data-act="pix-generate" style="margin-top:6px">Gerar Pix e liberar meu acesso</button>'+
-    '<button class="btn ghost" data-act="pix-check" style="margin-top:10px">Já paguei, conferir meu acesso</button>';
+    '<button class="btn ghost" data-act="pix-check" style="margin-top:10px">Já paguei neste aparelho, conferir</button>';
   }
  }
  h+="</div>";
@@ -1183,6 +1374,24 @@ function vActivation(){
    '<p class="mut small" style="margin:4px 0 12px">7 dias com tudo liberado, sem código e sem cartão, '+
    "uma vez por aparelho. Depois é só escolher um plano.</p>"+
    '<button class="btn green" data-act="act-trial">Começar 7 dias grátis</button></div>';
+ if(ACT&&ACT.src==="servidor"&&!licencaGuardada())
+  h+='<div class="card"><p class="mut small">Sua assinatura atual continua valendo neste aparelho, '+
+   "mas a <b>recuperação só pelo e-mail acabou</b>: o e-mail não é mais senha. Na próxima compra ou "+
+   "renovação pelo Pix, você recebe um código de recuperação (VF-LIC-...) para guardar.</p></div>";
+ /* ---- código de recuperação (licença) ---- */
+ if(showRestore||restoreError){
+  h+='<div class="card"><label for="lic-restore"><b>Código de recuperação</b></label>'+
+   '<p class="mut small" style="margin:4px 0 0">Já pagou e trocou de aparelho ou reinstalou? Cole aqui o código que começa com <b>VF-LIC-</b>.</p>'+
+   '<textarea id="lic-restore" class="pixcode" rows="3" placeholder="VF-LIC-..." autocomplete="off" '+
+   'autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Código de recuperação" '+
+   'style="margin-top:10px;text-transform:none"></textarea>'+
+   (restoreError?'<p class="acterr" role="alert" style="text-align:left">'+esc(restoreError)+"</p>":"")+
+   '<button class="btn" data-act="lic-restore-submit" style="margin-top:14px"'+(restoreBusy?" disabled":"")+">"+
+   (restoreBusy?"Conferindo…":"Restaurar meu acesso")+"</button>"+
+   '<p class="mut small" style="margin-top:12px;text-align:center">Esse código é como uma senha: quem tiver ele pode usar seu acesso. Não compartilhe.</p></div>';
+ }else{
+  h+='<button class="btn ghost" data-act="lic-restore-toggle" style="margin-bottom:14px">🔐 Já tenho código de recuperação</button>';
+ }
  /* ---- código manual (plano B) ---- */
  if(showCode||actError){
   h+='<div class="card'+(actShake?" shake":"")+'"><label for="act-code"><b>Código de ativação</b></label>'+
@@ -1195,7 +1404,7 @@ function vActivation(){
    '<p class="mut small" style="margin-top:12px;text-align:center">O código fica salvo neste aparelho. '+
    "Guarde ele: se trocar de celular ou reinstalar o app, é só digitar de novo.</p></div>";
  }else{
-  h+='<button class="btn ghost" data-act="act-code-toggle" style="margin-bottom:14px">🔑 Já tenho um código de ativação</button>';
+  h+='<button class="btn ghost" data-act="act-code-toggle" style="margin-bottom:14px">🔑 Tenho um código de ativação manual</button>';
  }
  if(changing)h+='<button class="btn ghost" data-act="act-cancel" style="margin-bottom:14px">Voltar sem trocar</button>';
  h+='<div class="card"><p class="mut small">Pagou e algo deu errado, ou prefere falar com a gente? '+
@@ -1204,13 +1413,31 @@ function vActivation(){
   '<p style="margin-top:14px;text-align:center"><button data-act="terms-open" data-v="activate" '+
   'style="color:var(--org);font-weight:800;text-decoration:underline">📄 Ler os Termos de Uso</button></p></div>';
  return h}
+function licencaHTML(){
+ const code=licCode();if(!code)return "";
+ const s=lsGet(KSERV)||{};
+ const planoId=s.plano||(ACT&&ACT.plano)||null;
+ const type=planoId?SERV_PLANOS[planoId]:null;
+ const vd=s.vencimento?new Date(s.vencimento):null;
+ const vencTxt=type==="V"?"sem vencimento":
+  vd&&!isNaN(vd)?"válida até "+actFmtDate(actDayNum(vd)):"";
+ return '<div style="margin-top:14px"><b>Código de recuperação</b>'+
+  '<p class="mut small" style="margin:4px 0 0">'+
+  (type?"Licença do plano <b>"+esc(actLabel(type).toLowerCase())+"</b>"+(vencTxt?", "+vencTxt:"")+". ":"")+
+  "Guarde este código em lugar seguro: ele é <b>como uma senha</b> para restaurar seu acesso "+
+  "em outro aparelho. <b>Não compartilhe</b> — quem tiver o código pode usar sua assinatura. "+
+  "O e-mail do pagamento, sozinho, não recupera o acesso.</p>"+
+  '<textarea id="lic-code" class="pixcode" readonly rows="3" style="margin-top:10px" '+
+  'aria-label="Seu código de recuperação">'+esc(code)+"</textarea>"+
+  '<button class="btn ghost" data-act="lic-copy" style="margin-top:10px">Copiar código de recuperação</button></div>'}
 function assinaturaHTML(){
  const st=actStatus();
  let h='<p class="lbl">Assinatura</p><div class="card">';
  if(!ACT||st.state!=="active"){
   h+="<b>Sem assinatura ativa</b>"+
-   '<p class="mut small" style="margin:4px 0 12px">Escolha um plano e pague pelo Pix aqui no app, ou digite seu código de ativação.</p>'+
-   '<button class="btn" data-act="act-change">Ver planos e ativar</button></div>';
+   '<p class="mut small" style="margin:4px 0 12px">Escolha um plano e pague pelo Pix aqui no app, restaure com seu código de recuperação (VF-LIC-...) ou digite um código de ativação manual.</p>'+
+   '<button class="btn" data-act="act-change">Ver planos e ativar</button>'+
+   licencaHTML()+"</div>";
   return h}
  const semVenc=ACT.type==="V";
  h+='<div class="row" style="align-items:center"><div><b style="font-size:1.15rem">'+
@@ -1218,12 +1445,20 @@ function assinaturaHTML(){
   '<div class="mut small">'+(semVenc?
     "Sem vencimento — obrigado por apoiar o VinyFit! 💪":
     "Válida até "+actFmtDate(ACT.expD)+" · faltam "+st.daysLeft+(st.daysLeft===1?" dia":" dias"))+
-  (ACT.src==="servidor"&&ACT.email?'<br>Assinatura no e-mail '+esc(ACT.email):"")+
+  (ACT.src==="servidor"&&ACT.email?'<br>E-mail da cobrança: '+esc(ACT.email):"")+
   '</div></div><span class="pill" style="flex:0 0 auto">✓ Ativa</span></div>';
  if(!semVenc&&st.daysLeft<=(ACT.type==="T"||ACT.type==="S"?2:ACT.type==="M"?7:30))
   h+='<div class="warn" role="alert">⏰ Sua assinatura vence em '+st.daysLeft+
    (st.daysLeft===1?" dia":" dias")+". Renove pelo Pix aqui no app — seus dados continuam.</div>";
- h+='<button class="btn ghost" data-act="act-change" style="margin-top:14px">Renovar ou trocar de plano</button></div>';
+ h+=licencaHTML();
+ if(!licencaGuardada()&&ACT.src==="servidor")
+  h+='<p class="mut small" style="margin-top:14px">A <b>recuperação só pelo e-mail acabou</b>: '+
+   "o e-mail não é senha. Seu acesso atual continua neste aparelho; quando renovar ou comprar pelo Pix, "+
+   "guarde o código de recuperação (VF-LIC-...) que aparecer aqui.</p>";
+ if(semVenc)
+  h+='<p class="mut small" style="margin-top:14px">Plano vitalício ativo — não precisa renovar nem comprar de novo. 💪</p></div>';
+ else
+  h+='<button class="btn ghost" data-act="act-change" style="margin-top:14px">Renovar ou trocar de plano</button></div>';
  return h}
 function actBannerHTML(){
  const st=actStatus();
@@ -1237,7 +1472,7 @@ function actBannerHTML(){
    Aceite guardado fora do estado principal (não entra no backup e não apaga
    junto dos dados, igual à assinatura). Se a versão mudar, o app pede um
    novo aceite na abertura antes de liberar qualquer tela. */
-const KTERMS="calisthenicsHome.TERMS",TERMS_V=2,TERMS_DATE="20 de dezembro de 2026";
+const KTERMS="calisthenicsHome.TERMS",TERMS_V=3,TERMS_DATE="22 de dezembro de 2026";
 let termsDeclined=false,termsReturn="home";
 function termsRecord(){const t=lsGet(KTERMS);
  return t&&t.v===TERMS_V&&t.at?t:null}
@@ -1258,14 +1493,15 @@ function termsBodyHTML(){
   "<p>Você é responsável por avaliar se está em condições de treinar e pela forma como executa os exercícios.</p>"],
  ["3. Planos, pagamento e ativação",
   "<p>Os planos do VinyFit são: <b>teste grátis</b> de 7 dias (uma vez por aparelho), <b>semanal</b> de R$ 7,99 por 7 dias, <b>mensal</b> de R$ 19,99 por 30 dias, <b>anual</b> de R$ 59,90 por 365 dias e <b>vitalício</b> de R$ 149,90, sem data de vencimento programada.</p>"+
-  "<ul><li>O pagamento é feito no <b>Pix dentro do próprio app</b>, processado pelo Mercado Pago: você informa seu e-mail, paga pelo QR Code ou copia-e-cola e o acesso é liberado automaticamente na confirmação. A validade conta a partir da confirmação do pagamento. Em alguns canais de venda, o acesso também pode ser liberado por <b>código de ativação</b>, com validade contada do dia em que o código é ativado.</li>"+
+  "<ul><li>O pagamento é feito no <b>Pix dentro do próprio app</b>, processado pelo Mercado Pago: você informa seu e-mail para a cobrança e o recibo, paga pelo QR Code ou copia-e-cola e o acesso é liberado automaticamente na confirmação. A validade conta a partir da confirmação do pagamento. Em alguns canais de venda, o acesso também pode ser liberado por <b>código de ativação manual</b>, com validade contada do dia em que o código é ativado.</li>"+
   "<li><b>Não há renovação nem cobrança automática</b>: ao vencer, o acesso é bloqueado sem apagar seus dados, e a renovação é feita com um novo pagamento ou código.</li>"+
-  "<li>A assinatura é <b>pessoal e intransferível</b>, vinculada ao e-mail informado no pagamento (ou ao código recebido): não compartilhe, revenda ou distribua seu acesso nem o aplicativo. Se trocar de aparelho ou reinstalar, digite o mesmo e-mail na tela de ativação para recuperar o acesso.</li>"+
+  "<li>A assinatura é <b>pessoal e intransferível</b>: não compartilhe, revenda ou distribua seu acesso nem o aplicativo. O <b>e-mail informado no pagamento não é senha</b> e, sozinho, não recupera o acesso em outro aparelho.</li>"+
+  "<li>Após o pagamento pelo Pix, o app mostra um <b>código de recuperação</b> (que começa com VF-LIC-) em Perfil → Assinatura. Guarde esse código em lugar seguro: ele funciona <b>como uma senha</b> e é com ele que você restaura o acesso ao trocar de aparelho ou reinstalar o app. <b>Compartilhar o código é compartilhar o acesso</b>; se você perder o código, pode não ser possível restaurar a assinatura em outro aparelho.</li>"+
   "<li>Tentar burlar a ativação ou usar o acesso de outra pessoa pode resultar no encerramento do acesso.</li></ul>"],
  ["4. Arrependimento e reembolso",
   "<p>Se você comprou um plano e se arrependeu, pode solicitar o cancelamento e o reembolso em até <b>7 dias corridos</b> contados da compra, pelo mesmo canal onde comprou. O reembolso é feito pelo mesmo meio de pagamento, conforme a legislação do consumidor.</p>"],
  ["5. Seus dados e privacidade",
-  "<p>O VinyFit não cria conta e <b>não envia seus dados de treino para servidor</b>: nome, peso, altura, treinos, fotos, água, sono e preferências ficam guardados <b>neste aparelho</b>. A única exceção é a assinatura: o <b>e-mail que você informa para pagar</b> é enviado ao servidor de cobrança do VinyFit (e ao Mercado Pago, para processar o Pix) para gerar a cobrança e conferir se o seu plano está ativo.</p>"+
+  "<p>O VinyFit não cria conta e <b>não envia seus dados de treino para servidor</b>: nome, peso, altura, treinos, fotos, água, sono e preferências ficam guardados <b>neste aparelho</b>. A única exceção é a assinatura: o <b>e-mail que você informa para pagar</b>, o plano, o vencimento e os metadados necessários da cobrança são enviados ao servidor de cobrança do VinyFit, que guarda também <b>hashes</b> (resumos criptográficos) de identificação do aparelho e da cobrança para conferir o pagamento e validar sua licença sem guardar suas senhas. O <b>Mercado Pago processa o Pix</b> e trata os dados do pagamento conforme as regras dele.</p>"+
   "<ul><li>O backup é um texto gerado pelo app que você copia e guarda onde quiser — cuide dele como cuidaria dos seus dados, pois quem tiver o texto pode restaurá-lo.</li>"+
   "<li>Permissões como notificações e fotos são opcionais e usadas só para as funções descritas no app; você pode revogá-las nas configurações do aparelho.</li>"+
   "<li>Você pode apagar seus dados a qualquer momento em <b>Perfil → Apagar todos os dados</b>. A assinatura e o aceite destes Termos permanecem neste aparelho.</li>"+
@@ -1302,8 +1538,8 @@ function vTerms(gate){
  h+='<div class="card"><b>Em resumo</b><ul class="termsum">'+
   "<li>O VinyFit é um guia de treino em casa e não substitui profissional de saúde.</li>"+
   "<li>Treine no seu ritmo e pare se sentir dor, tontura ou falta de ar.</li>"+
-  "<li>O pagamento é no Pix dentro do app, a assinatura é pessoal e não há cobrança automática.</li>"+
-  "<li>Seus treinos ficam neste aparelho; para a assinatura, só o seu e-mail vai ao servidor de cobrança.</li>"+
+  "<li>O pagamento é no Pix dentro do app, a assinatura é pessoal e não há cobrança automática. O e-mail não é senha: guarde seu código de recuperação (VF-LIC-...), pois é ele que restaura o acesso em outro aparelho.</li>"+
+  "<li>Seus treinos ficam neste aparelho; para a assinatura, o servidor de cobrança guarda e-mail, plano, vencimento, hashes e metadados da cobrança, e o Mercado Pago processa o Pix.</li>"+
   "</ul></div>";
  h+='<div class="card termsbox">'+termsBodyHTML()+"</div>";
  if(gate){
@@ -4071,6 +4307,11 @@ document.addEventListener("click",e=>{
    case "pix-check":pixCheck();break;
    case "pix-copy":pixCopy();break;
    case "pix-reset":pixReset();break;
+   case "lic-copy":licCopy();break;
+   case "lic-restore-toggle":showRestore=true;restoreError="";preserveScroll=true;render();
+     setTimeout(()=>{const i=$("#lic-restore");if(i)i.focus()},80);break;
+   case "lic-restore-submit":{const inp=$("#lic-restore");
+     restoreLicense(inp?inp.value:"");break}
    case "act-code-toggle":showCode=true;preserveScroll=true;render();
      setTimeout(()=>{const i=$("#act-code");if(i)i.focus()},80);break;
    case "act-change":actError="";view="activate";render();break;
