@@ -178,12 +178,23 @@ html[data-theme="dark"] .warn{background:#3a2c07;border-color:#7a5c00;color:#ffd
 .ringwrap .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .ringwrap .c b{font-size:1.5rem;line-height:1}
 .ringwrap .c span{font-size:.72rem;color:var(--mut);font-weight:700}
-.bigring{width:min(44vw,160px);height:min(44vw,160px);margin:4px auto}
-.bigring .c b{font-size:2.3rem;font-variant-numeric:tabular-nums}
-.ringwrap.restr{width:150px;height:150px;flex:0 0 150px;margin:0}
-.ringwrap.restr .c b{font-size:1.95rem}
-@media (max-width:380px){.ringwrap.restr{width:132px;height:132px;flex-basis:132px}
-  .ringwrap.restr .c b{font-size:1.7rem}.resttop{gap:12px}}
+/* 1.13: padrão único de contador (número grande + barra de progresso),
+   usado em aquecimento/volta à calma, descanso e cárdio. O anel fica
+   só na meta semanal da tela inicial, que não é contador. */
+.timerbox{text-align:center;width:100%;margin:12px auto 4px}
+.timernum{display:block;font-size:3.4rem;line-height:1;font-weight:900;
+  font-variant-numeric:tabular-nums}
+.timerlbl{color:var(--mut);font-weight:700;font-size:.85rem;margin-top:2px}
+.timerbar{height:14px;border-radius:99px;background:var(--card2);
+  overflow:hidden;margin:12px 4px 2px}
+.timerbar>i{display:block;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,var(--org),var(--org2));
+  transition:width .25s linear}
+.timerbox.compact{flex:0 0 148px;width:148px;margin:0}
+.timerbox.compact .timernum{font-size:2.4rem}
+.timerbox.compact .timerbar{margin:10px 0 2px}
+@media (max-width:380px){.timerbox.compact{flex-basis:132px;width:132px}
+  .timerbox.compact .timernum{font-size:2.1rem}.resttop{gap:12px}}
 .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--shadow)}
 .stat b{font-size:1.7rem;display:block;line-height:1.1}
@@ -332,7 +343,7 @@ html[data-theme="dark"] .guidecard{background:linear-gradient(180deg,var(--card)
 @media (prefers-color-scheme:dark){html[data-theme="auto"] .guidecard{background:linear-gradient(180deg,var(--card),#38300f 190%)}}
 .guidecard ol.steps{margin-top:8px}
 /* ===== 1.11: treino sem rolagem (guia recolhido, figura por aspecto,
-   anel 160px, botões sticky) ===== */
+   contador compacto, botões sticky) ===== */
 #wrap.flow{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .flow .topbar{margin-bottom:8px}
 .flow .fig svg{width:auto;max-width:100%;height:min(30dvh,290px);max-height:none}
@@ -375,7 +386,8 @@ html[data-theme="dark"] .guidebtn{background:linear-gradient(180deg,var(--card),
   .flow .fig-tall svg{height:24dvh}
   .flow .fig-mid svg{height:20dvh}
   .flow .fig-wide svg{height:16.5dvh}
-  .bigring{width:min(41vw,148px);height:min(41vw,148px)}
+  .timerbox{margin:8px auto 2px}.timernum{font-size:2.9rem}
+  .timerbar{margin:9px 4px 2px}
   .guidebtn{min-height:42px;padding:8px 12px;font-size:.9rem;margin-top:8px}
   .extitle{margin:8px 0 2px}
   .flowfoot .btn{min-height:48px}
@@ -2860,6 +2872,12 @@ function ringSVG(pct,size,stroke,big){
    '<circle class="ringfg" cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="url(#'+id+
    ')" stroke-width="'+stroke+'" stroke-linecap="round" stroke-dasharray="'+c+
    '" stroke-dashoffset="'+(c*(1-clamp(pct,0,1)))+'" data-c="'+c+'"/></svg>'}
+function timerHTML(remain,total,label,compact){
+  const pct=clamp(total?remain/total:0,0,1)*100;
+  return '<div class="timerbox'+(compact?" compact":"")+'">'+
+   '<b class="timernum" id="timer-num">'+fmtT(remain)+'</b>'+
+   '<div class="timerlbl">'+label+'</div>'+
+   '<div class="timerbar"><i id="timer-fill" style="width:'+pct+'%"></i></div></div>'}
 function stepperHTML(action,val,unit,step){
   return '<div class="stepper"><button data-act="'+action+'" data-d="-'+step+'" aria-label="Diminuir">−</button>'+
    '<div class="val">'+val+'<small>'+unit+'</small></div>'+
@@ -3131,8 +3149,7 @@ function vTimedList(){
    (t.kind==="warm"&&guidedActive()?guideToggleHTML()+
      (S.guideOpen?'<div class="card guidecard" style="margin-top:10px">'+
      "<b>🌱 Modo guiado</b><p class='small' style='margin-top:4px'>30s por movimento, pausa de 10s entre eles, tudo automático. Sem forçar.</p></div>":""):"")+
-   '<div class="ringwrap bigring">'+ringSVG(remain/t.total,300,16)+
-   '<div class="c"><b id="timer-num">'+fmtT(remain)+'</b><span>segundos</span></div></div>'+
+   timerHTML(remain,t.total,"segundos")+
    '<div class="flowfoot"><div class="row"><button class="btn ghost" data-act="timed-pause">'+(t.paused?"Continuar":"Pausar")+"</button>"+
    '<button class="btn" data-act="timed-skip">'+(t.resting?"Começar agora":"Pular este")+"</button></div></div>"+
    '<button class="btn ghost" data-act="timed-skipall" style="margin-top:10px">'+
@@ -3248,8 +3265,7 @@ function vRest(){
   let h='<p class="lbl" style="text-align:center;margin-top:10px">Descanso</p>';
   if(nx){
     const it=nx.it,ex=EX[it.n];
-    h+='<div class="resttop"><div class="ringwrap bigring restr">'+ringSVG(remain/W.restTotal,168,13)+
-     '<div class="c"><b id="timer-num">'+fmtT(remain)+'</b><span>respire fundo</span></div></div>'+
+    h+='<div class="resttop">'+timerHTML(remain,W.restTotal,"respire fundo",true)+
      '<div class="restnext"><span class="pill">'+(nx.same?"Próxima série":"Próximo exercício")+"</span>"+
      "<h2 class=\'"+(it.n.length>23?"long":"")+"\'>"+esc(it.n)+"</h2>"+
      '<p class="mut small"><b>Série '+nx.set+" de "+it.sets+" · meta "+it.target+
@@ -3260,8 +3276,7 @@ function vRest(){
      '<p class="mut small" style="text-align:center;margin:8px 0 0">Observe o movimento enquanto descansa — '+
       (nx.same?"é a série seguinte deste exercício.":"é assim que o próximo exercício é feito.")+"</p>"
   }else{
-    h+='<div class="ringwrap bigring">'+ringSVG(remain/W.restTotal,300,16)+
-     '<div class="c"><b id="timer-num">'+fmtT(remain)+'</b><span>respire fundo</span></div></div>'+
+    h+=timerHTML(remain,W.restTotal,"respire fundo")+
      '<div class="card" style="text-align:center"><span class="mut small">A seguir</span>'+
      "<h2 style='margin:4px 0 0'>"+esc(nextLabel())+"</h2></div>"
   }
@@ -3385,8 +3400,7 @@ function vCardio(){
    (preview?'<p class="mut extip"><b>A seguir: '+esc(preview.n)+"</b>"+
       (pex?" — "+esc(pex.tip):"")+"</p>"
     :ex?'<p class="mut extip">'+esc(ex.tip)+"</p>":"")+
-   '<div class="ringwrap bigring">'+ringSVG(remain/s.dur,300,16)+
-   '<div class="c"><b id="timer-num">'+fmtT(remain)+'</b><span>segundos</span></div></div>'+
+   timerHTML(remain,s.dur,"segundos")+
    (next&&!preview?'<p class="mut small" style="text-align:center">A seguir: <b>'+esc(next.n)+"</b></p>":"")+
    '<div class="flowfoot"><div class="row"><button class="btn ghost" data-act="cardio-pause">'+(C.paused?"Continuar":"Pausar")+"</button>"+
    '<button class="btn" data-act="cardio-skip">Pular</button></div></div>'}
@@ -5259,9 +5273,8 @@ document.addEventListener("input",e=>{
 let lastCount="";
 function updateTimer(remain,total,key){
   const num=$("#timer-num");if(num)num.textContent=fmtT(remain);
-  const fg=document.querySelector(".bigring .ringfg");
-  if(fg){const c=parseFloat(fg.dataset.c);
-    fg.setAttribute("stroke-dashoffset",c*(1-clamp(remain/total,0,1)))}
+const fill=$("#timer-fill");
+  if(fill)fill.style.width=(clamp(total?remain/total:0,0,1)*100)+"%"
   const ceil=Math.ceil(remain),k=key+":"+ceil;
   if(ceil>3)lastCount="";
   else if(ceil>=1&&lastCount!==k){lastCount=k;
