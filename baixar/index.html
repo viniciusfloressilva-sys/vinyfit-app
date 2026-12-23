@@ -42,6 +42,22 @@ footer{text-align:center;color:#999;margin-top:34px;line-height:1.6}
 footer a{color:#ffb066}
 .sticky{position:sticky;bottom:12px;margin-top:26px}
 .sticky .btn{margin:0}
+/* vinyfit-efeitos-leves: mascara-texto + foto-viva v1 (CSS puro, sem CDN) */
+/* Efeito 2: texto revelado por mascara (so o h1 do topo, linhas sobem) */
+.mask-line{display:block;overflow:hidden;padding-bottom:.14em;margin-bottom:-.14em}
+.mask-inner{display:block;animation:mask-rise .85s cubic-bezier(.22,.61,.21,1) both}
+.mask-line:nth-child(2) .mask-inner{animation-delay:.18s}
+@keyframes mask-rise{from{transform:translateY(112%)}to{transform:translateY(0)}}
+/* Efeito 3: foto viva no topo (zoom lento + luz quente no video de apresentacao) */
+.hero-media{position:relative;overflow:hidden;border-radius:18px;margin:22px 0 6px;box-shadow:0 18px 50px rgba(255,122,0,.22);border:1px solid #333;background:#000}
+.hero-media .hero-video{margin:0;border:0;border-radius:0;box-shadow:none;transform-origin:50% 100%;animation:foto-viva 14s ease-in-out infinite alternate;will-change:transform,filter}
+.hero-media::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 0%,rgba(255,138,0,.28),rgba(255,94,0,0) 60%);opacity:.25;animation:luz-viva 14s ease-in-out infinite alternate}
+@keyframes foto-viva{from{transform:scale(1);filter:brightness(1) saturate(1)}to{transform:scale(1.045);filter:brightness(1.07) saturate(1.08)}}
+@keyframes luz-viva{from{opacity:.12}to{opacity:.4}}
+@media (prefers-reduced-motion:reduce){
+.mask-inner,.hero-media .hero-video,.hero-media::after{animation:none}
+.hero-media .hero-video{transform:none;filter:none}
+}
 </style>
 </head>
 <body>
@@ -50,9 +66,9 @@ footer a{color:#ffb066}
 <img class="logo" src="logo.png" alt="Logo VinyFit">
 <div class="brand">Viny<span>Fit</span></div>
 <div class="sub">TREINO EM CASA</div>
-<h1>Sem equipamento.<br><em>Sem desculpa.</em></h1>
+<h1><span class="mask-line"><span class="mask-inner">Sem equipamento.</span></span><span class="mask-line"><span class="mask-inner"><em>Sem desculpa.</em></span></span></h1>
 <p class="lead"><b>Entre agora, ganhe 7 dias grátis e só pague depois dos 7 dias</b> — se quiser continuar. Sem cartão e sem cobrança automática.</p>
-<video class="hero-video" src="apresentacao.mp4" poster="apresentacao-poster.jpg" autoplay muted loop playsinline controls preload="metadata"></video>
+<div class="hero-media"><video class="hero-video" src="apresentacao.mp4" poster="apresentacao-poster.jpg" autoplay muted loop playsinline controls preload="metadata"></video></div>
 <a class="btn" href="https://github.com/viniciusfloressilva-sys/vinyfit-app/releases/latest/download/VinyFit.apk">Baixar grátis para Android</a>
 <a class="btn2" href="../">Usar no iPhone</a>
 <p class="free">7 dias grátis • sem cartão • sem cobrança automática</p>
