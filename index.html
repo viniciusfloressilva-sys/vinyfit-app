@@ -115,7 +115,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:4px;gap:4px}
 .seg button{flex:1;min-height:44px;border-radius:12px;font-weight:800;font-size:.92rem;color:var(--mut)}
 .seg button.on{background:linear-gradient(120deg,var(--org),var(--org2));color:#fff;box-shadow:0 4px 12px rgba(255,100,30,.35)}
-.bar{height:10px;border-radius:99px;background:var(--card2);overflow:hidden}
+.bar{height:6px;opacity:.85;border-radius:99px;background:var(--card2);overflow:hidden}
 .bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#12a150,var(--grn2));transition:width .4s}
 .bar.org>i{background:linear-gradient(90deg,var(--org),var(--org2))}
 .opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);
@@ -148,6 +148,10 @@ html[data-theme="dark"] .fig .bg3{stop-color:#2a1a0e}html[data-theme="dark"] .fi
 .libcard .fig{border:0;border-radius:0;box-shadow:none}
 .libcard .fig-tag{display:none}
 .fig .mus{animation:musPulse 1.7s ease-in-out infinite}
+.updbar{position:fixed;left:12px;right:12px;z-index:120;bottom:calc(86px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;background:linear-gradient(120deg,#2b1a10,#4a2410);color:#fff;border:1.5px solid var(--org2);border-radius:18px;padding:12px 14px;box-shadow:0 16px 38px rgba(0,0,0,.35)}
+.updbar b{display:block;font-size:.98rem}.updbar small{opacity:.85}
+.updbar .updgo{flex:0 0 auto;background:linear-gradient(120deg,var(--org),var(--org2));color:#fff;font-weight:900;border-radius:12px;padding:11px 14px;text-decoration:none}
+.updbar .updlater{flex:0 0 auto;color:#ffd9c2;font-weight:800;padding:11px 6px}
 @keyframes musPulse{0%,100%{opacity:.35}50%{opacity:.95}}
 .resttop{display:flex;gap:16px;align-items:center;margin-bottom:14px}
 .restnext{flex:1;min-width:0}
@@ -178,7 +182,7 @@ html[data-theme="dark"] .warn{background:#3a2c07;border-color:#7a5c00;color:#ffd
 .ringwrap .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .ringwrap .c b{font-size:1.5rem;line-height:1}
 .ringwrap .c span{font-size:.72rem;color:var(--mut);font-weight:700}
-/* 1.13: padrão único de contador (número grande + barra de progresso),
+/* 1.14: boneco 3D sombreado frente/lado + aviso de nova versão; 1.13: padrão único de contador (número grande + barra de progresso),
    usado em aquecimento/volta à calma, descanso e cárdio. O anel fica
    só na meta semanal da tela inicial, que não é contador. */
 .timerbox{text-align:center;width:100%;margin:12px auto 4px}
@@ -344,11 +348,12 @@ html[data-theme="dark"] .guidecard{background:linear-gradient(180deg,var(--card)
 .guidecard ol.steps{margin-top:8px}
 /* ===== 1.11: treino sem rolagem (guia recolhido, figura por aspecto,
    contador compacto, botões sticky) ===== */
-#wrap.flow{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+#wrap.flow{padding-top:calc(10px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;min-height:calc(100dvh - 92px)}
+.flow .flowfoot{margin-top:auto}
 .flow .topbar{margin-bottom:8px}
 .flow .fig svg{width:auto;max-width:100%;height:min(30dvh,290px);max-height:none}
-.flow .fig-mid svg{height:min(24dvh,230px)}
-.flow .fig-wide svg{height:min(19dvh,185px)}
+.flow .fig-mid svg{height:min(27dvh,262px)}
+.flow .fig-wide svg{height:min(22dvh,218px)}
 .extitle{font-size:1.45rem;line-height:1.15;margin:10px 0 4px}
 .extitle.long{font-size:1.25rem}
 .extitle.xlong{font-size:1.12rem}
@@ -384,8 +389,8 @@ html[data-theme="dark"] .guidebtn{background:linear-gradient(180deg,var(--card),
 .libcard .fig-hold{display:none}
 @media (max-height:700px){
   .flow .fig-tall svg{height:24dvh}
-  .flow .fig-mid svg{height:20dvh}
-  .flow .fig-wide svg{height:16.5dvh}
+  .flow .fig-mid svg{height:22.5dvh}
+  .flow .fig-wide svg{height:18.5dvh}
   .timerbox{margin:8px auto 2px}.timernum{font-size:2.9rem}
   .timerbar{margin:9px 4px 2px}
   .guidebtn{min-height:42px;padding:8px 12px;font-size:.9rem;margin-top:8px}
@@ -2569,6 +2574,10 @@ const POSES={
    [0,47,48,23,5,26,36,38,-8,2,20,35,35,0]],
    knee:[0,1],kneeB:[1,0],elbow:[0,-1],dur:1400}
 };
+POSES.descanso={poses:[[0,51,0,7,2,13,47,0,-7,2,-13,47,0,0],
+   [0,52.5,0,7,2,17,57,0,-7,2,-17,57,0,0]],knee:[1,0],elbow:[0,-1],dur:1700};
+const FRONT_POSES={joelhos:1,polichinelo:1,socos:1,skater:1,saltosLat:1,
+  punhos:1,ombros:1,quadril:1,descanso:1};
 const D2R=Math.PI/180;
 function ik(root,target,l1,l2,dir){
   let dx=target[0]-root[0],dy=target[1]-root[1],d=Math.hypot(dx,dy);
@@ -2599,6 +2608,24 @@ function skeleton(v,def,muscle){
   return{hip,sh,head,kneeF:legF.joint,footF:legF.end,kneeB:legB.joint,footB:legB.end,
     elbF:armF.joint,handF:armF.end,elbB:armB.joint,handB:armB.end,
     faF:v[12]||0,faB:v[13]||0,mus}}
+/* vista de frente: quadris/ombros com largura, membros espelhados do
+   esqueleto de perfil (mesma animação, dois olhos, simetria) */
+function frontSkeleton(v,def,muscle){
+  const sk=skeleton(v,def,muscle),cx=sk.hip[0];
+  const hipF=[cx+5.5,sk.hip[1]],hipB=[cx-5.5,sk.hip[1]];
+  const shF=[sk.sh[0]+7.5,sk.sh[1]],shB=[sk.sh[0]-7.5,sk.sh[1]];
+  const legF=ik(hipF,[Math.max(sk.footF[0],cx+4),sk.footF[1]],25,24,[1,.15]);
+  const legB=ik(hipB,[Math.min(sk.footB[0],cx-4),sk.footB[1]],25,24,[-1,.15]);
+  const armF=ik(shF,sk.handF,16,15,def.elbow),armB=ik(shB,sk.handB,16,15,def.elbowB||def.elbow);
+  let mus=null;
+  if(muscle==="coxa")mus=[hipF,legF.joint];
+  else if(muscle==="ombro")mus=[shF,part(shF,armF.joint,.55)];
+  else if(muscle)mus=sk.mus;
+  return Object.assign({},sk,{front:true,hipF,hipB,shF,shB,
+    kneeF:legF.joint,footF:legF.end,kneeB:legB.joint,footB:legB.end,
+    elbF:armF.joint,handF:armF.end,elbB:armB.joint,handB:armB.end,mus})}
+function skelFor(poseName,v,def,muscle){
+  return FRONT_POSES[poseName]?frontSkeleton(v,def,muscle):skeleton(v,def,muscle)}
 let figSeq=0;const figReg=[];
 const REDUCED=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 function seg(p,q,cls,color,w,extra,cap){return '<line class="'+cls+'" x1="'+p[0]+'" y1="'+(-p[1])+
@@ -2615,11 +2642,12 @@ function shoePts(f,ang){return[[-4.5,3.4],[2.5,3.8],[8.5,1.6],[10.2,-1.4],[-4,-1
   .map(p=>rotPt(f,p[0],p[1],ang))}
 function torsoGeo(sk){
   const dir=dirOf(sk.hip,sk.sh),perp=[dir[1],-dir[0]],shC=off(sk.sh,dir,1.5);
-  return{poly:[off(shC,perp,8.2),off(sk.hip,perp,7),off(sk.hip,perp,-7),off(shC,perp,-8.2)],
-    hi:[off(shC,perp,8.2),off(sk.hip,perp,7),off(sk.hip,perp,1.2),off(shC,perp,1.8)],
-    stripe:[off(shC,perp,5.4),off(sk.hip,perp,4.4)],
+  const sw=sk.front?11.5:8.2,hw=sk.front?9:7;
+  return{poly:[off(shC,perp,sw),off(sk.hip,perp,hw),off(sk.hip,perp,-hw),off(shC,perp,-sw)],
+    hi:[off(shC,perp,sw),off(sk.hip,perp,hw),off(sk.hip,perp,1.2),off(shC,perp,1.8)],
+    stripe:[off(shC,perp,sw-2.8),off(sk.hip,perp,hw-2.6)],
     collar:[off(shC,perp,5.6),off(shC,perp,-5.6)],
-    waist:[off(sk.hip,perp,7.6),off(sk.hip,perp,-7.6)]}}
+    waist:[off(sk.hip,perp,hw+.6),off(sk.hip,perp,-hw-.6)]}}
 function headGeo(sk){
   const u=dirOf(sk.sh,sk.head),f=[u[1],-u[0]],h=sk.head;
   const eye=off(off(h,f,4.6),u,1.7);
@@ -2630,8 +2658,16 @@ function headGeo(sk){
   for(let a=218;a>=32;a-=14){const r=a*D2R;
     const p=off(off(h,f,Math.cos(r)*6),u,Math.sin(r)*6-.8);
     hair+="L "+P(p)+" "}
-  return{u,f,eye,ear:off(off(h,f,-2.4),u,-.4),blush:off(off(h,f,3.1),u,-1.7),
+  const eye2=off(off(h,f,-4.6),u,1.7);
+  let beard="";for(let a=196;a<=344;a+=16){const r=a*D2R;
+    const pp=off(off(h,f,Math.cos(r)*8.9),u,Math.sin(r)*8.9);
+    beard+=(a===196?"M ":"L ")+P(pp)+" "}
+  for(let a=344;a>=196;a-=16){const r=a*D2R;
+    const pp=off(off(h,f,Math.cos(r)*6.4),u,Math.sin(r)*6.4-.6);
+    beard+="L "+P(pp)+" "}
+  return{u,f,eye,eye2,beard:beard+"Z",ear:off(off(h,f,-2.4),u,-.4),blush:off(off(h,f,3.1),u,-1.7),
     brow:[off(off(eye,f,-1.9),u,2.2),off(off(eye,f,2),u,2.5)],
+    brow2:[off(off(eye2,f,-2),u,2.5),off(off(eye2,f,1.9),u,2.2)],
     smile:"M "+P(off(off(h,f,3.2),u,-2.7))+" Q "+P(off(off(h,f,5.7),u,-3.6))+
       " "+P(off(off(h,f,6.5),u,-1.1)),
     hair:hair+"Z"}}
@@ -2640,33 +2676,36 @@ function circ(cls,p,r,fill,extra){return '<circle class="'+cls+'" cx="'+p[0]+'" 
 function limbSVG(sk,side,id){
   const back=side==="B",s=back?"b":"f",
         skin=back?"#c47f4e":"#eda76f",outline=back?"rgba(96,52,20,.4)":"rgba(96,52,20,.32)",
-        shoe=back?"#37474f":"#263238";
+        shoe=back?"#c2410c":"#ff6a26";
   const knee=sk["knee"+side],foot=sk["foot"+side],elb=sk["elb"+side],hand=sk["hand"+side],
-        fa=back?sk.faB:sk.faF;
-  return seg(sk.hip,knee,"tho"+s,outline,13.2)+seg(knee,foot,"sno"+s,outline,11.2)+
-    seg(sk.sh,elb,"uao"+s,outline,11.6)+seg(elb,hand,"fao"+s,outline,10)+
-    seg(sk.hip,knee,"th"+s,skin,10.6)+seg(knee,foot,"sn"+s,skin,8.6)+
-    seg(sk.hip,part(sk.hip,knee,.58),"sh"+s,"url(#"+id+"-shorts)",13.6)+
-    seg(part(sk.hip,knee,.5),part(sk.hip,knee,.6),"shh"+s,"rgba(255,255,255,.85)",13.7,null,"butt")+
-    seg(part(knee,foot,.8),foot,"sok"+s,"#ffffff",8.6)+
+        fa=back?sk.faB:sk.faF,hipR=sk["hip"+side]||sk.hip,shR=sk["sh"+side]||sk.sh;
+  return seg(hipR,knee,"tho"+s,outline,14.4)+seg(knee,foot,"sno"+s,outline,12)+
+    seg(shR,elb,"uao"+s,outline,12.4)+seg(elb,hand,"fao"+s,outline,10.6)+
+    seg(hipR,knee,"th"+s,skin,11.8)+seg(knee,foot,"sn"+s,skin,9.4)+
+    seg(part(hipR,knee,.18),part(hipR,knee,.92),"thl"+s,"rgba(255,214,170,.55)",3.4)+
+    seg(part(knee,foot,.15),part(knee,foot,.75),"snl"+s,"rgba(255,214,170,.45)",2.8)+
+    seg(hipR,part(hipR,knee,.58),"sh"+s,"url(#"+id+"-shorts)",14.8)+
+    seg(part(hipR,knee,.5),part(hipR,knee,.6),"shh"+s,"#ff6a26",14.9,null,"butt")+
+    seg(part(knee,foot,.8),foot,"sok"+s,"#1c1c22",9.4)+
     '<polygon class="ft'+s+'" points="'+pts(shoePts(foot,fa))+'" fill="'+shoe+
       '" stroke="rgba(38,50,56,.4)" stroke-width="1" stroke-linejoin="round"/>'+
     seg(rotPt(foot,-4,-1.9,fa),rotPt(foot,10,-1.7,fa),"sol"+s,"#ffffff",2.4)+
-    seg(sk.sh,elb,"ua"+s,skin,8.6)+seg(elb,hand,"fa"+s,skin,7.6)+
-    seg(sk.sh,part(sk.sh,elb,.52),"sl"+s,"url(#"+id+"-shirt)",11.6)+
-    seg(part(sk.sh,elb,.43),part(sk.sh,elb,.54),"slh"+s,"rgba(255,255,255,.9)",11.9)+
-    circ("kn"+s,knee,4.7,skin)+circ("el"+s,elb,4.1,skin)+
-    circ("sho"+s,sk.sh,5.6,"url(#"+id+"-shirt)")+
+    seg(shR,elb,"ua"+s,skin,9.6)+seg(elb,hand,"fa"+s,skin,8.2)+
+    seg(part(shR,elb,.2),part(shR,elb,.9),"ual"+s,"rgba(255,214,170,.5)",3)+
+    seg(shR,part(shR,elb,.52),"sl"+s,"url(#"+id+"-shirt)",12.6)+
+    seg(part(shR,elb,.43),part(shR,elb,.54),"slh"+s,"#ff6a26",12.9)+
+    circ("kn"+s,knee,5,skin)+circ("el"+s,elb,4.4,skin)+
+    circ("sho"+s,shR,6,"url(#"+id+"-shirt)")+
     circ("hd"+s,hand,3.9,skin,' stroke="rgba(96,52,20,.35)" stroke-width="1"')}
 function torsoSVG(sk,id){
   const g=torsoGeo(sk);
   return '<polygon class="torso" points="'+pts(g.poly)+'" fill="url(#'+id+
     '-shirt)" stroke="rgba(160,60,10,.35)" stroke-width="1" stroke-linejoin="round"/>'+
     '<polygon class="torsohi" points="'+pts(g.hi)+'" fill="rgba(255,255,255,.2)"/>'+
-    seg(g.stripe[0],g.stripe[1],"stripe","rgba(255,255,255,.75)",2.2)+
-    seg(g.collar[0],g.collar[1],"collar","#c2410c",3)+
+    seg(g.stripe[0],g.stripe[1],"stripe","#ff6a26",2.6)+
+    seg(g.collar[0],g.collar[1],"collar","#ff6a26",3)+
     circ("hips",sk.hip,9.2,"url(#"+id+"-shorts)")+
-    seg(g.waist[0],g.waist[1],"waist","rgba(255,255,255,.85)",2.6)}
+    seg(g.waist[0],g.waist[1],"waist","#ff6a26",2.6)}
 function headSVG(sk,id){
   const g=headGeo(sk),neckA=part(sk.sh,sk.head,.1),neckB=part(sk.sh,sk.head,.6);
   return seg(neckA,neckB,"nko","rgba(96,52,20,.32)",9.4)+
@@ -2674,10 +2713,13 @@ function headSVG(sk,id){
     circ("head",sk.head,9.3,"url(#"+id+"-skin)",' stroke="rgba(96,52,20,.3)" stroke-width="1"')+
     circ("ear",g.ear,2.3,"#e0965c")+
     circ("blush",g.blush,2.1,"rgba(255,110,80,.35)")+
-    '<path class="hair" d="'+g.hair+'" fill="#3e2723"/>'+
-    seg(g.brow[0],g.brow[1],"brow","#3e2723",1.7)+
-    circ("eye",g.eye,1.4,"#263238")+
-    '<path class="smile" d="'+g.smile+'" fill="none" stroke="#8d4e2a" stroke-width="1.6" stroke-linecap="round"/>'}
+    '<path class="hair" d="'+g.hair+'" fill="#241611"/>'+
+    '<path class="beard" d="'+g.beard+'" fill="rgba(36,22,17,.88)"/>'+
+    seg(g.brow[0],g.brow[1],"brow","#241611",1.7)+
+    circ("eye",g.eye,1.4,"#1c1210")+
+    (sk.front?circ("eye2",g.eye2,1.4,"#1c1210")+
+      seg(g.brow2[0],g.brow2[1],"brow2","#241611",1.7):"")+
+    '<path class="smile" d="'+g.smile+'" fill="none" stroke="#f0b98a" stroke-width="1.6" stroke-linecap="round"/>'}
 function poseAt(def,phase){const ps=def.poses,n=ps.length,segs=n===2?2:n;
   const total=phase*segs,i=Math.floor(total)%segs,t=total-Math.floor(total);
   const ease=(1-Math.cos(Math.PI*t))/2;
@@ -2689,7 +2731,7 @@ const MUSCLE_LABEL={peito:"Peito",ombro:"Ombros",costas:"Costas",abdomen:"Abdôm
 function figureSVG(poseName,muscle,anim){
   const def=POSES[poseName]||POSES.agach,id="fg"+(++figSeq);
   let minX=1e9,maxX=-1e9,minY=0,maxY=-1e9;
-  for(let i=0;i<=24;i++){const sk=skeleton(poseAt(def,i/24),def,muscle);
+  for(let i=0;i<=24;i++){const sk=skelFor(poseName,poseAt(def,i/24),def,muscle);
     [sk.hip,sk.sh,sk.head,sk.kneeF,sk.footF,sk.kneeB,sk.footB,sk.elbF,sk.handF,sk.elbB,sk.handB]
     .forEach(p=>{minX=Math.min(minX,p[0]-11);maxX=Math.max(maxX,p[0]+13);
       maxY=Math.max(maxY,p[1]+13);minY=Math.min(minY,p[1]-4)})}
@@ -2701,7 +2743,7 @@ function figureSVG(poseName,muscle,anim){
   const bw=maxX-minX,bh=maxY-minY;
   if(bw<bh*1.15){const extra=(bh*1.15-bw)/2;minX-=extra;maxX+=extra}
   const Wd=maxX-minX,Ht=maxY-minY;
-  const sk=skeleton(poseAt(def,anim?0:(def.thumb!=null?def.thumb:.3)),def,muscle);
+  const sk=skelFor(poseName,poseAt(def,anim?0:(def.thumb!=null?def.thumb:.3)),def,muscle);
   let props="";
   (def.props||[]).forEach(pr=>{
     if(pr.r){const x=pr.r[0],y=pr.r[1],w=pr.r[2],h=pr.r[3];
@@ -2711,10 +2753,8 @@ function figureSVG(poseName,muscle,anim){
         seg([x+3,y],[x+3,y+h-3],"","#8d6e63",3.4)+seg([x+w-3,y],[x+w-3,y+h-3],"","#8d6e63",3.4)}
     if(pr.l)props+=seg([pr.l[0],pr.l[1]],[pr.l[2],pr.l[3]],"","#546e7a",5.5)+
       circ("",[pr.l[0],pr.l[1]],3.2,"#37474f")+circ("",[pr.l[2],pr.l[3]],3.2,"#37474f")});
-  const mus=sk.mus?seg(sk.mus[0],sk.mus[1],"mus","rgba(255,179,0,.5)",12)+
-    seg(sk.mus[0],sk.mus[1],"muscore","#ffb300",5.4)+
-    circ("musdot1",sk.mus[0],2.7,"#ffb300",' stroke="#fff" stroke-width="1.3"')+
-    circ("musdot2",sk.mus[1],2.7,"#ffb300",' stroke="#fff" stroke-width="1.3"'):"";
+  const mus=sk.mus?seg(sk.mus[0],sk.mus[1],"mus","rgba(255,179,0,.34)",19)+
+    seg(sk.mus[0],sk.mus[1],"muscore","rgba(255,179,0,.16)",11):"";
   const tag=muscle&&MUSCLE_LABEL[muscle]?
     '<span class="fig-tag"><i></i>'+MUSCLE_LABEL[muscle]+"</span>":"";
   const hold=HOLD_POSES[poseName]?'<span class="fig-hold">✋ segure</span>':"";
@@ -2726,10 +2766,10 @@ function figureSVG(poseName,muscle,anim){
    '<linearGradient id="'+id+'-bg" x1="0" y1="0" x2="0" y2="1">'+
    '<stop class="bg1" offset="0"/><stop class="bg2" offset=".62"/><stop class="bg3" offset="1"/></linearGradient>'+
    '<linearGradient id="'+id+'-shirt" x1="0" y1="0" x2="1" y2="1">'+
-   '<stop offset="0" stop-color="#ffa23c"/><stop offset=".55" stop-color="#ff6a26"/>'+
-   '<stop offset="1" stop-color="#e64a10"/></linearGradient>'+
+   '<stop offset="0" stop-color="#3a3a44"/><stop offset=".55" stop-color="#1d1d24"/>'+
+   '<stop offset="1" stop-color="#101016"/></linearGradient>'+
    '<linearGradient id="'+id+'-shorts" x1="0" y1="0" x2="1" y2="1">'+
-   '<stop offset="0" stop-color="#527a8c"/><stop offset="1" stop-color="#33505f"/></linearGradient>'+
+   '<stop offset="0" stop-color="#33333d"/><stop offset="1" stop-color="#14141a"/></linearGradient>'+
    '<radialGradient id="'+id+'-skin" cx=".38" cy=".32" r=".85">'+
    '<stop offset="0" stop-color="#f7c08a"/><stop offset="1" stop-color="#e0965c"/></radialGradient>'+
    '<radialGradient id="'+id+'-shadow" cx=".5" cy=".5" r=".5">'+
@@ -2743,7 +2783,7 @@ function figureSVG(poseName,muscle,anim){
    '<rect class="floor" x="'+minX+'" y="0" width="'+Wd+'" height="'+(-minY)+'"/>'+
    '<line x1="'+minX+'" y1="0" x2="'+maxX+'" y2="0" stroke="#c97b3f" stroke-width="2" opacity=".65"/>'+
    '<ellipse class="shadow" cx="'+sk.hip[0]+'" cy="2.2" rx="34" ry="4.6" fill="url(#'+id+'-shadow)"/>'+
-   props+limbSVG(sk,"B",id)+torsoSVG(sk,id)+limbSVG(sk,"F",id)+mus+headSVG(sk,id)+
+   props+mus+limbSVG(sk,"B",id)+torsoSVG(sk,id)+limbSVG(sk,"F",id)+headSVG(sk,id)+
    "</svg>"+tag+hold+"</div>"}
 function setLine(el,p,q){if(!el)return;el.setAttribute("x1",p[0]);el.setAttribute("y1",-p[1]);
   el.setAttribute("x2",q[0]);el.setAttribute("y2",-q[1])}
@@ -2751,22 +2791,27 @@ function paintFigure(svg,sk){
   const cache=svg._els||(svg._els={});
   const q=c=>c in cache?cache[c]:(cache[c]=svg.querySelector("."+c));
   const lines=[];
-  [["f",sk.kneeF,sk.footF,sk.elbF,sk.handF,sk.faF],["b",sk.kneeB,sk.footB,sk.elbB,sk.handB,sk.faB]]
-  .forEach(a=>{const s=a[0],knee=a[1],foot=a[2],elb=a[3],hand=a[4],fa=a[5];
-    lines.push(["tho"+s,sk.hip,knee],["th"+s,sk.hip,knee],
+  [["f",sk.kneeF,sk.footF,sk.elbF,sk.handF,sk.faF,sk.hipF||sk.hip,sk.shF||sk.sh],
+   ["b",sk.kneeB,sk.footB,sk.elbB,sk.handB,sk.faB,sk.hipB||sk.hip,sk.shB||sk.sh]]
+  .forEach(a=>{const s=a[0],knee=a[1],foot=a[2],elb=a[3],hand=a[4],fa=a[5],hipR=a[6],shR=a[7];
+    lines.push(["tho"+s,hipR,knee],["th"+s,hipR,knee],
+      ["thl"+s,part(hipR,knee,.18),part(hipR,knee,.92)],
       ["sno"+s,knee,foot],["sn"+s,knee,foot],
-      ["sh"+s,sk.hip,part(sk.hip,knee,.58)],
-      ["shh"+s,part(sk.hip,knee,.5),part(sk.hip,knee,.6)],
+      ["snl"+s,part(knee,foot,.15),part(knee,foot,.75)],
+      ["sh"+s,hipR,part(hipR,knee,.58)],
+      ["shh"+s,part(hipR,knee,.5),part(hipR,knee,.6)],
       ["sok"+s,part(knee,foot,.8),foot],
       ["sol"+s,rotPt(foot,-4,-1.9,fa),rotPt(foot,10,-1.7,fa)],
-      ["uao"+s,sk.sh,elb],["ua"+s,sk.sh,elb],
+      ["uao"+s,shR,elb],["ua"+s,shR,elb],
+      ["ual"+s,part(shR,elb,.2),part(shR,elb,.9)],
       ["fao"+s,elb,hand],["fa"+s,elb,hand],
-      ["sl"+s,sk.sh,part(sk.sh,elb,.52)],
-      ["slh"+s,part(sk.sh,elb,.44),part(sk.sh,elb,.54)]);
+      ["sl"+s,shR,part(shR,elb,.52)],
+      ["slh"+s,part(shR,elb,.44),part(shR,elb,.54)]);
     const shoe=q("ft"+s);if(shoe)shoe.setAttribute("points",pts(shoePts(foot,fa)))});
   const tg=torsoGeo(sk),hg=headGeo(sk);
   lines.push(["stripe",tg.stripe[0],tg.stripe[1]],["collar",tg.collar[0],tg.collar[1]],
     ["waist",tg.waist[0],tg.waist[1]],["brow",hg.brow[0],hg.brow[1]],
+    ["brow2",hg.brow2[0],hg.brow2[1]],
     ["nko",part(sk.sh,sk.head,.1),part(sk.sh,sk.head,.6)],
     ["nk",part(sk.sh,sk.head,.1),part(sk.sh,sk.head,.6)]);
   lines.forEach(a=>setLine(q(a[0]),a[1],a[2]));
@@ -2775,11 +2820,11 @@ function paintFigure(svg,sk){
   if(sk.mus){setLine(q("mus"),sk.mus[0],sk.mus[1]);setLine(q("muscore"),sk.mus[0],sk.mus[1])}
   const dot=(c,p)=>{const e=q(c);if(e){e.setAttribute("cx",p[0]);e.setAttribute("cy",-p[1])}};
   dot("hdf",sk.handF);dot("hdb",sk.handB);dot("knf",sk.kneeF);dot("knb",sk.kneeB);
-  dot("elf",sk.elbF);dot("elb",sk.elbB);dot("shof",sk.sh);dot("shob",sk.sh);
-  dot("hips",sk.hip);dot("head",sk.head);dot("ear",hg.ear);dot("eye",hg.eye);
+  dot("elf",sk.elbF);dot("elb",sk.elbB);dot("shof",sk.shF||sk.sh);dot("shob",sk.shB||sk.sh);
+  dot("hips",sk.hip);dot("head",sk.head);dot("ear",hg.ear);dot("eye",hg.eye);dot("eye2",hg.eye2);
   dot("blush",hg.blush);
-  if(sk.mus){dot("musdot1",sk.mus[0]);dot("musdot2",sk.mus[1])}
   const hair=q("hair");if(hair)hair.setAttribute("d",hg.hair);
+  const beard=q("beard");if(beard)beard.setAttribute("d",hg.beard);
   const smile=q("smile");if(smile)smile.setAttribute("d",hg.smile);
   const sh=q("shadow");
   if(sh){sh.setAttribute("cx",sk.hip[0]);
@@ -2792,7 +2837,7 @@ function registerFigures(){
   const now=performance.now();let i=0;
   document.querySelectorAll(".figsvg").forEach(svg=>{
     const def=POSES[svg.dataset.pose]||POSES.agach,muscle=svg.dataset.muscle||null;
-    paintFigure(svg,skeleton(poseAt(def,svg.dataset.anim==="1"?0:
+    paintFigure(svg,skelFor(svg.dataset.pose,poseAt(def,svg.dataset.anim==="1"?0:
       (def.thumb!=null?def.thumb:.3)),def,muscle));
     /* fase desencontrada: os bonecos da biblioteca não mexem em sincronia */
     if(svg.dataset.anim==="1")figReg.push({svg,def,muscle,t0:now-(i++)*370,visible:true})});
@@ -2811,7 +2856,7 @@ function figLoop(){
   figReg.forEach(f=>{if(!f.visible||!f.svg.isConnected)return;
     const segs=f.def.poses.length===2?2:f.def.poses.length;
     const phase=((now-f.t0)/((f.def.dur||1200)*segs))%1;
-    paintFigure(f.svg,skeleton(poseAt(f.def,phase),f.def,f.muscle))})}
+    paintFigure(f.svg,skelFor(f.svg.dataset.pose,poseAt(f.def,phase),f.def,f.muscle))})}
 /* intervalo em vez de requestAnimationFrame: WebView de alguns aparelhos
    pausa o rAF e o boneco ficava parado; demonstração é essencial */
 setInterval(figLoop,33);figLoop();
@@ -3144,7 +3189,7 @@ function vTimedList(){
    (t.resting?"Pausa · a seguir: "+(t.idx+2):(t.idx+1))+" de "+list.length+
    (t.kind==="warm"&&t.focusLabel?" · foco em "+esc(t.focusLabel):"")+"</div></div></div>"+
    '<div class="bar org" style="margin-bottom:10px"><i style="width:'+(t.idx/list.length*100)+'%"></i></div>'+
-   figureSVG(item[1],null,true)+
+   figureSVG(t.resting?"descanso":item[1],null,true)+
    "<h1 class='"+titleCls(item[0])+"'>"+(t.resting?"Pausa — a seguir: ":"")+esc(item[0])+"</h1><p class='mut extip'>"+(t.resting?"Respire. O próximo movimento começa sozinho.":esc(item[2]))+"</p>"+
    (t.kind==="warm"&&guidedActive()?guideToggleHTML()+
      (S.guideOpen?'<div class="card guidecard" style="margin-top:10px">'+
@@ -3272,9 +3317,9 @@ function vRest(){
       (it.unit==="s"?" segundos":" repetições")+"</b>"+
       (it.note?" · "+esc(it.note):"")+"</p>"+
      '<p class="small" style="margin-top:6px">'+esc(ex.tip)+"</p></div></div>"+
-     figureSVG(ex.p,ex.mu,true)+injuryWarn(it.n)+
-     '<p class="mut small" style="text-align:center;margin:8px 0 0">Observe o movimento enquanto descansa — '+
-      (nx.same?"é a série seguinte deste exercício.":"é assim que o próximo exercício é feito.")+"</p>"
+     figureSVG("descanso",null,true)+injuryWarn(it.n)+
+     '<p class="mut small" style="text-align:center;margin:8px 0 0">Respire fundo e recupere o fôlego — '+
+      (nx.same?"a próxima série já vem.":"o próximo exercício já vem.")+"</p>"
   }else{
     h+=timerHTML(remain,W.restTotal,"respire fundo")+
      '<div class="card" style="text-align:center"><span class="mut small">A seguir</span>'+
@@ -3364,7 +3409,7 @@ function startCardio(){
   cardioWarmSegs(S.cvar||"padrao")
    .forEach(w=>segs.push({k:"warm",n:w[0],pose:w[1],dur:40}));
   for(let r=0;r<3;r++)list.forEach(n=>{segs.push({k:"work",n,pose:EX[n].p,dur:40});
-    segs.push({k:"rest",n:"Descanso",pose:EX[n].p,dur:rest})});
+    segs.push({k:"rest",n:"Descanso",pose:"descanso",dur:rest})});
   segs.push({k:"cool",n:"Respiração profunda",pose:"crianca",dur:60});
   segs.push({k:"cool",n:"Alongamento leve",pose:"alongPost",dur:60});
   C={min:S.cmin,style:S.cvar||"padrao",segs,idx:0,startedAt:Date.now(),
@@ -5388,6 +5433,35 @@ function bootApp(){
     if(!autoStarted)render();
   }}
 bootApp();
+/* ===== 1.14: aviso de nova versão (endereço fixo, só lê a versão;
+   nada executa sozinho; Android confirma a instalação) ===== */
+const APP_VERSION="1.14";
+const UPDATE_CHECK_URL="https://viniciusfloressilva-sys.github.io/vinyfit-app/versao.json";
+const UPDATE_DOWNLOAD_URL="https://github.com/viniciusfloressilva-sys/vinyfit-app/releases/latest/download/VinyFit.apk";
+function verCmp(a,b){const pa=String(a).split(".").map(Number),pb=String(b).split(".").map(Number);
+  for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return(pa[i]||0)-(pb[i]||0)}return 0}
+function checkUpdate(){
+  try{
+    const snooze=lsGet("vinyfit.updSnooze");
+    if(snooze&&Date.now()<snooze)return;
+    fetch(UPDATE_CHECK_URL,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
+      if(!j||!j.versao||verCmp(j.versao,APP_VERSION)<=0)return;
+      if(document.querySelector(".updbar"))return;
+      const native=!!window.VinyFitNative;
+      const bar=document.createElement("div");bar.className="updbar";bar.setAttribute("role","alert");
+      bar.innerHTML='<div style="flex:1"><b>🚀 Saiu uma nova versão ('+esc(j.versao)+')</b>'+
+        '<small>'+(native?"Toque em Atualizar para baixar e instalar por cima — seus dados ficam.":
+          "Feche e abra o app de novo para atualizar — seus dados ficam.")+"</small></div>"+
+        (native?'<a class="updgo" href="'+UPDATE_DOWNLOAD_URL+'">Atualizar</a>':
+          '<button class="updgo" type="button">Atualizar</button>')+
+        '<button class="updlater" type="button">Depois</button>';
+      document.body.appendChild(bar);
+      bar.querySelector(".updlater").onclick=()=>{
+        lsSet("vinyfit.updSnooze",Date.now()+3*864e5);bar.remove()};
+      if(!native)bar.querySelector(".updgo").onclick=()=>location.reload();
+    }).catch(()=>{});
+  }catch(e){}}
+setTimeout(checkUpdate,2500);
 </script>
 </body>
 </html>
