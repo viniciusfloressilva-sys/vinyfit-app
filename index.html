@@ -951,7 +951,6 @@ const ACT_TYPES={T:{label:"Teste grátis",days:7},S:{label:"Semanal",days:7},
  M:{label:"Mensal",days:30},A:{label:"Anual",days:365},V:{label:"Vitalício",days:0}};
 const ACT_BY_DIGIT={"0":"S","1":"M","2":"A","3":"V"};
 const ACT_PLANS=[["T","Teste grátis","7 dias para conhecer tudo","Grátis"],
- ["S","Semanal","7 dias de acesso","R$ 7,99"],
  ["M","Mensal","30 dias de acesso","R$ 19,99"],
  ["A","Anual","365 dias · melhor custo","R$ 59,90"],
  ["V","Vitalício","Para sempre, sem renovar","R$ 149,90"]];
@@ -1049,7 +1048,7 @@ const PEND_MAX_MS=7*24*3600e3; /* pendente mais velho que isso é limpo */
    (claim reutilizado) e a tela avisa que gerar de novo cria um Pix
    NOVO — pagar só o que aparecer na tela, uma única vez. */
 const SERV_RETRY_DELAYS=[3000,7000]; /* backoff entre tentativas */
-let pix={phase:"idle",email:(lsGet(KSERV)||{}).email||"",plano:"anual",
+let pix={phase:"idle",email:(lsGet(KSERV)||{}).email||"",plano:"anual",consent:false,
  msg:"",err:"",cobranca:null,deadline:0,checking:false,discardArm:false,
  resumed:false};
 let pixPollT=null,pixGen=0,showCode=false,servBootChecked=false;
@@ -1247,6 +1246,9 @@ async function pixGenerate(){
  if(actIsVitalicio()){
   pix.err="Você já tem o plano vitalício neste aparelho — não precisa comprar de novo. 💪";
   render();return}
+ if(!pendGet()&&!pix.consent){
+  pix.err="Marque a caixa de consentimento para usar seu e-mail na cobrança, no recibo e no suporte.";
+  render();const c=$("#pix-consent");if(c)c.focus();return}
  const email=String(pix.email||"").trim().toLowerCase();
  if(!servEmailOk(email)){
   pix.err="Confira o e-mail: ele é usado para a cobrança e o recibo do Pix.";
@@ -1564,7 +1566,12 @@ function suporteHTML(){
   'target="_blank" rel="noopener" style="color:var(--org);font-weight:800">@viny.fit</a> '+
   'por mensagem privada. Para agilizar, envie: o plano escolhido, a data e a '+
   'hora do pagamento, o e-mail usado na compra e o comprovante do Pix.</p>'+
-  '<p class="mut small" style="margin:8px 0 0"><b>Nunca envie em público</b> '+
+   '<p class="mut small" style="margin:8px 0 0">O VinyFit é oferecido por <b>pessoa física</b>; '+
+   'contato e suporte pelo Instagram <b>@viny.fit</b>, por mensagem privada.</p>'+
+   '<p class="mut small" style="margin:8px 0 0"><b>Arrependimento e reembolso:</b> em até '+
+   '<b>7 dias corridos</b> da compra, peça pelo Instagram @viny.fit (mensagem privada) '+
+   'enviando plano, data, e-mail da compra e comprovante do Pix. O reembolso é pelo mesmo meio de pagamento.</p>'+
+   '<p class="mut small" style="margin:8px 0 0"><b>Nunca envie em público</b> '+
   '(comentários, stories ou grupos) o seu código de recuperação VF-LIC-... nem '+
   'qualquer senha: quem tiver o código pode usar sua assinatura. Só compartilhe '+
   'o código em conversa privada com o @viny.fit se o suporte pedir, conferindo '+
@@ -1593,7 +1600,7 @@ function vActivation(){
     (ACT.type==="V"?"para sempre":"até <b>"+actFmtDate(ACT.expD)+"</b>")+
     ". Pagando pelo Pix, libera na hora que confirmar.":
    returning?"Pague pelo Pix aqui no app e libera na hora. Seus treinos continuam guardados neste aparelho.":
-   "Força, cárdio e desafios com biblioteca animada. Comece grátis, sem cartão.")+"</p></div>";
+   "Entre agora, ganhe <b>7 dias grátis</b> e só pague depois dos 7 dias — se quiser continuar. Sem cartão e sem cobrança automática.")+"</p></div>";
  /* etiqueta do último método usado */
  if(pend&&pix.phase!=="waiting")
   h+='<p class="actlast"><span class="pill">Último método: Pix'+(pend.plano?" · plano "+esc(pend.plano):"")+"</span></p>";
@@ -1602,7 +1609,7 @@ function vActivation(){
  /* ---- caminho principal primeiro: teste grátis ---- */
  if(trial)
   h+='<button class="btn green actmain" data-act="act-trial">Começar 7 dias grátis</button>'+
-   '<p class="actnote">Tudo liberado por 7 dias · sem código, sem cartão · uma vez por aparelho</p>'+
+   '<p class="actnote">Tudo liberado por 7 dias · sem código, sem cartão, sem cobrança automática · uma vez por aparelho</p>'+
    '<div class="actdiv"><span>ou assine pelo Pix</span></div>';
  /* ---- planos / Pix ---- */
  if(vitalicio){
@@ -1652,8 +1659,11 @@ function vActivation(){
    '<input type="email" id="pix-email" placeholder="voce@email.com" autocomplete="email" '+
    'inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" '+
    'aria-label="Seu e-mail" value="'+esc(pix.email)+'" style="margin:8px 0 4px"'+(busy?" disabled":"")+">"+
-   '<p class="actnote" style="text-align:left">O e-mail <b>não é senha</b> e não recupera o acesso sozinho. '+
-   "Sem renovação automática: você paga só quando quiser continuar.</p>";
+    '<label class="checkrow" for="pix-consent" style="margin-top:10px;text-align:left">'+
+    '<input type="checkbox" id="pix-consent"'+(pix.consent?" checked":"")+(busy?" disabled":"")+'>'+
+    '<span>Concordo com o uso do meu e-mail para a cobrança, o recibo e o suporte desta compra.</span></label>'+
+    '<p class="actnote" style="text-align:left">Preço total no Pix, sem taxa escondida e <b>sem renovação automática</b>: '+
+    "você paga só quando quiser continuar. O e-mail <b>não é senha</b> e não recupera o acesso sozinho.</p>";
   if(pix.err)h+='<p class="acterr" role="alert" style="text-align:left">'+esc(pix.err)+"</p>";
   if(busy)
    h+='<div class="pixstatus" role="status"><span class="spin" aria-hidden="true"></span>'+
@@ -1707,7 +1717,9 @@ function vActivation(){
   (changing?'<button data-act="act-cancel">Voltar sem trocar</button>':"")+"</p>";
  /* ---- rodapé: termos visíveis + suporte ---- */
  h+='<div class="actfoot"><p><button data-act="terms-open" data-v="activate" '+
-  'style="color:var(--org);font-weight:800;text-decoration:underline">📄 Termos de Uso</button></p>'+
+   'style="color:var(--org);font-weight:800;text-decoration:underline">📄 Termos de Uso</button> · '+
+   '<button data-act="privacy-open" data-v="activate" '+
+   'style="color:var(--org);font-weight:800;text-decoration:underline">🔒 Política de Privacidade</button></p>'+
   suporteHTML()+"</div>";
  /* ---- ação principal na zona do polegar ---- */
  if(trial)
@@ -1789,7 +1801,7 @@ function actBannerHTML(){
    Aceite guardado fora do estado principal (não entra no backup e não apaga
    junto dos dados, igual à assinatura). Se a versão mudar, o app pede um
    novo aceite na abertura antes de liberar qualquer tela. */
-const KTERMS="calisthenicsHome.TERMS",TERMS_V=3,TERMS_DATE="22 de dezembro de 2026";
+const KTERMS="calisthenicsHome.TERMS",TERMS_V=4,TERMS_DATE="22 de dezembro de 2026";
 let termsDeclined=false,termsReturn="home";
 function termsRecord(){const t=lsGet(KTERMS);
  return t&&t.v===TERMS_V&&t.at?t:null}
@@ -1809,14 +1821,14 @@ function termsBodyHTML(){
   "<li>Se você é menor de idade, use o VinyFit somente com autorização e acompanhamento de um responsável.</li></ul>"+
   "<p>Você é responsável por avaliar se está em condições de treinar e pela forma como executa os exercícios.</p>"],
  ["3. Planos, pagamento e ativação",
-  "<p>Os planos do VinyFit são: <b>teste grátis</b> de 7 dias (uma vez por aparelho), <b>semanal</b> de R$ 7,99 por 7 dias, <b>mensal</b> de R$ 19,99 por 30 dias, <b>anual</b> de R$ 59,90 por 365 dias e <b>vitalício</b> de R$ 149,90, sem data de vencimento programada.</p>"+
+  "<p>Os planos do VinyFit são: <b>teste grátis</b> de 7 dias (uma vez por aparelho), <b>mensal</b> de R$ 19,99 por 30 dias, <b>anual</b> de R$ 59,90 por 365 dias e <b>vitalício</b> de R$ 149,90, sem data de vencimento programada. Planos comprados antes e ainda vigentes continuam valendo até o vencimento contratado.</p>"+
   "<ul><li>O pagamento é feito no <b>Pix dentro do próprio app</b>, processado pelo Mercado Pago: você informa seu e-mail para a cobrança e o recibo, paga pelo QR Code ou copia-e-cola e o acesso é liberado automaticamente na confirmação. A validade conta a partir da confirmação do pagamento. Em alguns canais de venda, o acesso também pode ser liberado por <b>código de ativação manual</b>, com validade contada do dia em que o código é ativado.</li>"+
   "<li><b>Não há renovação nem cobrança automática</b>: ao vencer, o acesso é bloqueado sem apagar seus dados, e a renovação é feita com um novo pagamento ou código.</li>"+
   "<li>A assinatura é <b>pessoal e intransferível</b>: não compartilhe, revenda ou distribua seu acesso nem o aplicativo. O <b>e-mail informado no pagamento não é senha</b> e, sozinho, não recupera o acesso em outro aparelho.</li>"+
   "<li>Após o pagamento pelo Pix, o app mostra um <b>código de recuperação</b> (que começa com VF-LIC-) em Perfil → Assinatura. Guarde esse código em lugar seguro: ele funciona <b>como uma senha</b> e é com ele que você restaura o acesso ao trocar de aparelho ou reinstalar o app. <b>Compartilhar o código é compartilhar o acesso</b>; se você perder o código, pode não ser possível restaurar a assinatura em outro aparelho.</li>"+
   "<li>Tentar burlar a ativação ou usar o acesso de outra pessoa pode resultar no encerramento do acesso.</li></ul>"],
  ["4. Arrependimento e reembolso",
-  "<p>Se você comprou um plano e se arrependeu, pode solicitar o cancelamento e o reembolso em até <b>7 dias corridos</b> contados da compra, pelo mesmo canal onde comprou. O reembolso é feito pelo mesmo meio de pagamento, conforme a legislação do consumidor.</p>"],
+  "<p>Se você comprou um plano e se arrependeu, pode solicitar o cancelamento e o reembolso em até <b>7 dias corridos</b> contados da compra, sem precisar justificar, pelo Instagram <b>@viny.fit</b> em mensagem privada — o mesmo canal de suporte da compra — enviando plano, data, e-mail usado e comprovante do Pix. O reembolso é feito pelo mesmo meio de pagamento e o acesso do plano reembolsado é encerrado, conforme a legislação do consumidor.</p>"],
  ["5. Seus dados e privacidade",
   "<p>O VinyFit não cria conta e <b>não envia seus dados de treino para servidor</b>: nome, peso, altura, treinos, fotos, água, sono e preferências ficam guardados <b>neste aparelho</b>. A única exceção é a assinatura: o <b>e-mail que você informa para pagar</b>, o plano, o vencimento e os metadados necessários da cobrança são enviados ao servidor de cobrança do VinyFit, que guarda também <b>hashes</b> (resumos criptográficos) de identificação do aparelho e da cobrança para conferir o pagamento e validar sua licença sem guardar suas senhas. O <b>Mercado Pago processa o Pix</b> e trata os dados do pagamento conforme as regras dele.</p>"+
   "<ul><li>O backup é um texto gerado pelo app que você copia e guarda onde quiser — cuide dele como cuidaria dos seus dados, pois quem tiver o texto pode restaurá-lo.</li>"+
@@ -1833,6 +1845,31 @@ function termsBodyHTML(){
   '<p>Dúvidas sobre estes Termos, planos ou reembolso: fale pelo Instagram <a href="https://instagram.com/viny.fit" target="_blank" rel="noopener">@viny.fit</a>.</p>'+
   "<p>Ao marcar a caixa e tocar em <b>Aceitar e continuar</b>, você declara que leu e concorda com estes Termos. O aceite fica registrado neste aparelho, com a data e a versão aceita. Se não concordar, não use o aplicativo.</p>"]];
  return sec.map(s=>"<h2>"+s[0]+"</h2>"+s[1]).join("")}
+
+function privacyBodyHTML(){
+ const sec=[
+ ["1. Quem é o responsável",
+  "<p>O VinyFit é oferecido por <b>pessoa física</b>. Contato para dúvidas, suporte, arrependimento e assuntos de privacidade: Instagram <a href=\"https://instagram.com/viny.fit\" target=\"_blank\" rel=\"noopener\">@viny.fit</a>, por mensagem privada.</p>"],
+ ["2. O que fica no seu aparelho",
+  "<p>Seus treinos, peso, água, sono, metas, fotos e preferências ficam <b>guardados neste aparelho</b>. O VinyFit não envia esses dados para servidor próprio e não usa rastreadores de publicidade nem analytics de terceiros.</p>"],
+ ["3. O que é usado na compra",
+  "<p>Para gerar o Pix e liberar o plano, são usados o <b>e-mail</b> que você informa (cobrança, recibo e suporte, com seu consentimento na tela de pagamento), o plano escolhido e identificadores técnicos em formato de hash. O pagamento é processado pelo <b>Mercado Pago</b>, que trata os dados do Pix conforme a política dele.</p>"],
+ ["4. Para que serve e por quanto tempo",
+  "<p>Esses dados servem só para confirmar o pagamento, liberar e restaurar seu acesso, dar suporte e cumprir obrigações legais e fiscais. Não vendemos seus dados nem usamos seu e-mail para propaganda sem seu consentimento.</p>"],
+ ["5. Seus direitos (LGPD)",
+  "<p>Você pode pedir confirmação, acesso, correção ou exclusão dos dados da compra pelo Instagram @viny.fit. No aparelho, você apaga seus dados de treino em <b>Perfil → Apagar todos os dados</b>. Alguns registros de pagamento podem ser mantidos pelo prazo exigido por lei.</p>"],
+ ["6. Segurança e links externos",
+  "<p>Seu código de recuperação (VF-LIC-...) funciona como senha: não compartilhe em público. Ao tocar em links externos (como o Instagram), valem as regras e a política de privacidade daquele serviço.</p>"]];
+ return sec.map(x=>"<h2>"+x[0]+"</h2>"+x[1]).join("")}
+function vPrivacy(){
+ let h='<div class="brandbar">'+logoHTML(46)+
+  '<span class="streak">🔒 Privacidade</span></div>';
+ h+='<div class="acthero"><span class="pill">LGPD</span>'+
+  "<h1 style='margin-top:12px'>Política de Privacidade</h1>"+
+  "<p style='opacity:.95'>Em resumo: seus treinos ficam no seu aparelho, sem rastreador de publicidade. Na compra, seu e-mail é usado só para cobrança, recibo e suporte.</p></div>";
+ h+='<div class="card termsbox">'+privacyBodyHTML()+"</div>";
+ h+='<div class="termsfoot"><button class="btn" data-act="privacy-back">Voltar</button></div>';
+ return h}
 function vTerms(gate){
  if(gate&&termsDeclined){
   return '<div class="brandbar">'+logoHTML(46)+
@@ -1879,7 +1916,8 @@ function termosHTML(){
    termsAcceptedDate()+" (versão "+TERMS_V+"). Você pode reler os Termos quando quiser.</p>":
    "<b>Termos pendentes</b>"+
    '<p class="mut small" style="margin:4px 0 12px">O aceite dos Termos de Uso ainda não foi registrado neste aparelho.</p>')+
-  '<button class="btn ghost" data-act="terms-open" data-v="profile">Ler os Termos de Uso</button></div>'}
+'<button class="btn ghost" data-act="terms-open" data-v="profile">Ler os Termos de Uso</button>'+
+  '<button class="btn ghost" data-act="privacy-open" data-v="profile" style="margin-top:8px">Ler a Política de Privacidade</button></div>'}
 /* modo iniciante guiado: automatico nas 2 primeiras semanas */
 function guidedActive(){if(S.guidedMode==="on")return true;
   if(S.guidedMode==="off")return false;
@@ -2755,6 +2793,7 @@ function render(){
   document.body.classList.toggle("actdark",!termsGate&&view!=="terms"&&(locked||view==="activate"));
   let html="";
   if(termsGate||view==="terms")html=vTerms(termsGate);
+  else if(view==="privacy")html=vPrivacy();
   else if(locked||view==="activate")html=vActivation();
   else if(view==="onboard")html=vOnboard();
   else if(view==="home")html=vHome();
@@ -4737,6 +4776,8 @@ document.addEventListener("click",e=>{
    case "terms-review":termsDeclined=false;render();break;
    case "terms-open":termsReturn=v||view;view="terms";render();break;
    case "terms-back":view=termsReturn||"home";render();break;
+   case "privacy-open":termsReturn=v||view;view="privacy";render();break;
+   case "privacy-back":view=termsReturn||"home";render();break;
    case "exp-toggle":EXP[v]=!expOpen(v,false);lsSet("vinyfit.exp.v1",EXP);
      if(EXP[v])expStack.push(v);
      preserveScroll=true;render();break;
@@ -5099,6 +5140,7 @@ document.addEventListener("change",e=>{
     setAvatar(e.target.files[0]);e.target.value=""}});
 document.addEventListener("input",e=>{
   if(e.target.id==="pix-email")pix.email=e.target.value;
+  if(e.target.id==="pix-consent")pix.consent=!!e.target.checked;
   if(e.target.id==="act-code"){
     const pos=e.target.selectionStart;
     e.target.value=e.target.value.toUpperCase();
