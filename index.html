@@ -178,12 +178,12 @@ html[data-theme="dark"] .warn{background:#3a2c07;border-color:#7a5c00;color:#ffd
 .ringwrap .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .ringwrap .c b{font-size:1.5rem;line-height:1}
 .ringwrap .c span{font-size:.72rem;color:var(--mut);font-weight:700}
-.bigring{width:min(54vw,215px);height:min(54vw,215px);margin:6px auto}
-.bigring .c b{font-size:2.7rem;font-variant-numeric:tabular-nums}
-.ringwrap.restr{width:168px;height:168px;flex:0 0 168px;margin:0}
-.ringwrap.restr .c b{font-size:2.05rem}
-@media (max-width:380px){.ringwrap.restr{width:142px;height:142px;flex-basis:142px}
-  .ringwrap.restr .c b{font-size:1.75rem}.resttop{gap:12px}}
+.bigring{width:min(44vw,160px);height:min(44vw,160px);margin:4px auto}
+.bigring .c b{font-size:2.3rem;font-variant-numeric:tabular-nums}
+.ringwrap.restr{width:150px;height:150px;flex:0 0 150px;margin:0}
+.ringwrap.restr .c b{font-size:1.95rem}
+@media (max-width:380px){.ringwrap.restr{width:132px;height:132px;flex-basis:132px}
+  .ringwrap.restr .c b{font-size:1.7rem}.resttop{gap:12px}}
 .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--shadow)}
 .stat b{font-size:1.7rem;display:block;line-height:1.1}
@@ -331,6 +331,55 @@ html[data-theme="dark"] .dangerzone{border-color:#6e2b2b}
 html[data-theme="dark"] .guidecard{background:linear-gradient(180deg,var(--card),#38300f 190%)}
 @media (prefers-color-scheme:dark){html[data-theme="auto"] .guidecard{background:linear-gradient(180deg,var(--card),#38300f 190%)}}
 .guidecard ol.steps{margin-top:8px}
+/* ===== 1.11: treino sem rolagem (guia recolhido, figura por aspecto,
+   anel 160px, botões sticky) ===== */
+#wrap.flow{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.flow .topbar{margin-bottom:8px}
+.flow .fig svg{width:auto;max-width:100%;height:min(30dvh,290px);max-height:none}
+.flow .fig-mid svg{height:min(24dvh,230px)}
+.flow .fig-wide svg{height:min(19dvh,185px)}
+.extitle{font-size:1.45rem;line-height:1.15;margin:10px 0 4px}
+.extitle.long{font-size:1.25rem}
+.extitle.xlong{font-size:1.12rem}
+.extip{font-size:.95rem;line-height:1.4}
+.restnext h2.long{font-size:1.12rem}
+.guidebtn{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:100%;min-height:46px;margin-top:10px;padding:10px 14px;text-align:left;
+  font-weight:800;font-size:.95rem;color:var(--ink);
+  background:linear-gradient(180deg,var(--card),#fff8e1 190%);
+  border:1.5px solid var(--yel);border-radius:16px}
+html[data-theme="dark"] .guidebtn{background:linear-gradient(180deg,var(--card),#38300f 190%)}
+@media (prefers-color-scheme:dark){html[data-theme="auto"] .guidebtn{background:linear-gradient(180deg,var(--card),#38300f 190%)}}
+.guidebtn span:last-child{flex:0 0 auto;color:var(--org);font-size:1.05rem}
+.flowfoot{position:sticky;z-index:40;
+  bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--nav);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--line);border-radius:20px;padding:8px;margin-top:10px;
+  box-shadow:0 14px 34px rgba(160,70,10,.22)}
+.flowfoot .btn{min-height:50px}
+.flowfoot .aux{margin-top:8px}
+.flowfoot .aux button{min-height:44px}
+.metacard{padding:12px 14px}
+.metarow{display:flex;gap:12px;margin-top:8px}
+.metarow .stepper{flex:1;min-width:0}
+.flow .stepper button{width:42px;height:44px;flex-basis:42px}
+.flow .stepper .val{font-size:1.4rem}
+.flow .stepper .val small{font-size:.62rem}
+.fig-hold{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:5px;
+  background:rgba(18,122,63,.88);color:#fff;font-size:.78rem;font-weight:900;letter-spacing:.04em;
+  text-transform:uppercase;padding:6px 12px;border-radius:99px;backdrop-filter:blur(4px);
+  animation:holdPulse 1.6s ease-in-out infinite}
+@keyframes holdPulse{0%,100%{transform:scale(1);opacity:.88}50%{transform:scale(1.09);opacity:1}}
+.libcard .fig-hold{display:none}
+@media (max-height:700px){
+  .flow .fig-tall svg{height:24dvh}
+  .flow .fig-mid svg{height:20dvh}
+  .flow .fig-wide svg{height:16.5dvh}
+  .bigring{width:min(41vw,148px);height:min(41vw,148px)}
+  .guidebtn{min-height:42px;padding:8px 12px;font-size:.9rem;margin-top:8px}
+  .extitle{margin:8px 0 2px}
+  .flowfoot .btn{min-height:48px}
+  .metacard{padding:10px 12px}}
 .adjcard{border-color:var(--grn)}
 .sheet{background:#fff;color:#2b1a10;border:1px solid var(--line);border-radius:22px;
   padding:26px 22px;box-shadow:var(--shadow);margin-bottom:14px}
@@ -865,7 +914,7 @@ function defaultState(ob){return{name:"",level:"ini",obj:"Força",goal:3,inj:[],
   gv:150,sk:0,fs:0,vz:0,wl:1,theme:"auto",countBeep:1,restAdj:{ini:0,int:0,ava:0},tg:{},sug:[],hist:[],weights:[],rem:{on:0,days:[1,3,5],time:"18:00",last:""},
   challenge:null,challengesDone:[],plan:null,levelTests:[],health:{},waterGoal:2000,waterGoalManual:0,app:"VinyFit",
   heightCm:null,weightGoal:null,contrast:0,favs:[],
-  sndSet:1,voiceCount:0,sndPrev:null,guidedMode:"auto",guidedSince:null,graceDays:[],
+  sndSet:1,voiceCount:0,sndPrev:null,guidedMode:"auto",guidedSince:null,graceDays:[],guideOpen:0,
   waterRem:{on:0,every:120,start:"08:00",end:"20:00",last:0},permAsked:0}}
 let S=Object.assign(defaultState(0),lsGet(K)||{});
 let W=lsGet(KW),C=lsGet(KC);
@@ -926,6 +975,7 @@ function normalizeState(){
       sndSet:S.sndPrev.sndSet?1:0,voiceCount:S.sndPrev.voiceCount?1:0};
   else S.sndPrev=null;
   if(["auto","on","off"].indexOf(S.guidedMode)<0)S.guidedMode="auto";
+  S.guideOpen=S.guideOpen?1:0; /* guia recolhido por padrão; escolha lembrada */
   if(!S.guidedSince||!(+S.guidedSince>0)){
     const first=S.hist.length?Math.min.apply(null,S.hist.map(h=>h.d||Date.now())):Date.now();
     S.guidedSince=first}
@@ -1922,6 +1972,10 @@ function termosHTML(){
 function guidedActive(){if(S.guidedMode==="on")return true;
   if(S.guidedMode==="off")return false;
   return Date.now()-(S.guidedSince||Date.now())<14*864e5}
+function guideToggleHTML(short){const open=!!S.guideOpen;
+  return '<button class="guidebtn" data-act="guide-toggle" aria-expanded="'+open+'"><span>'+
+   (short||"🌱 Modo guiado — ver como fazer")+'</span><span aria-hidden="true">'+(open?"▴":"▾")+"</span></button>"}
+function titleCls(n){return "extitle"+(String(n).length>32?" xlong":String(n).length>23?" long":"")}
 function guidedWeek(){return clamp(Math.floor((Date.now()-(S.guidedSince||Date.now()))/(7*864e5))+1,1,2)}
 function guidedStatus(){if(S.guidedMode==="on")return "Ligado sempre, até você desligar.";
   if(S.guidedMode==="off")return "Desligado. Ligue quando quiser explicações extras.";
@@ -2344,13 +2398,13 @@ const POSES={
    knee:[0,-1],elbow:[-.4,-1],dur:900,thumb:.25},
  /* isometrias e alongamentos: apoios fixos, corpo respirando/balançando
     de leve — movimento visível sem ensinar a sair da posição */
- prancha:{poses:[[-14,14.2,79.5,-62,6,29,2,68,-62,10,26,2,-115,-115],
-   [-14.6,17,81.5,-62,6,29,2,73,-62,10,26,2,-115,-115]],
+ prancha:{poses:[[-14,13.5,78,-60,6,29,2,66,-60,10,26,2,-115,-115],
+   [-15.2,21.5,86,-60,6,29,2,78,-60,10,26,2,-115,-115]],
    knee:[0,-1],elbow:[0,-1],dur:1600},
  ponte:{poses:[[-2,10,-90,25,3,-1,2,-90,19,3,-2,2,0,0],
    [2,24,-112,25,3,-1,2,-98,19,3,-2,2,0,0]],knee:[0,1],elbow:[0,-1]},
- lsit:{poses:[[0,15.2,6,49,16,3,12,2,48,12.5,-2,13,-15,-15],
-   [0,14.4,7,49,10,3,12,2,48,7,-2,13,-15,-15]],
+ lsit:{poses:[[0,15,12,49,22,3,12,6,48,18,-2,13,-15,-15],
+   [0,13.5,8,49,8,3,12,4,48,4,-2,13,-15,-15]],
    knee:[0,1],elbow:[-1,-.2],dur:1400,props:[{r:[-4,0,14,9]},{r:[-11,0,10,9]}]},
  dragon:{poses:[[-9,32,-132,25,66,-42,11,-110,24,65,-47,11,-20,-20],
    [-1,20,-104,46,30,-42,11,-100,45,28,-47,11,-15,-15]],
@@ -2358,7 +2412,7 @@ const POSES={
  bomdia:{poses:[[0,51,4,3,2,-6,86,0,-3,2,-9,85,0,0],
    [-10,46,68,3,2,17,67,58,-3,2,14,66,0,0]],knee:[1,0],elbow:[-1,-.3]},
  panturr:{poses:[[0,51,0,3,2,25,76,0,-3,2,21,74,0,0],
-   [0,57,0,3,9,25,76,0,-3,9,21,74,-50,-50]],
+   [0,59,10,3,10.5,25,76,10,-3,10.5,21,74,-62,-62]],
    knee:[1,0],elbow:[0,-1],props:[{l:[27,0,27,90]}]},
  joelhos:{poses:[[0,50,8,20,34,-10,56,4,-5,3,17,60,-35,-25],
    [0,48,8,6,8,2,56,4,-8,10,6,58,-30,-40],
@@ -2404,8 +2458,8 @@ const POSES={
  superman:{poses:[[0,10,88,-48,8,56,10,82,-45,6,52,8,170,170],
    [0,10,76,-47,17,54,24,64,-44,13,50,20,160,160]],
    knee:[0,1],elbow:[0,1],dur:1300},
- escapulas:{poses:[[-8.5,19.8,73.5,-54,6,19,1,58,-55,9,15,1,-115,-115],
-   [-7.8,22.8,69.5,-54,6,19,1,90,-55,9,16,1,-115,-115]],
+ escapulas:{poses:[[-10,16.5,78.5,-54,6,19,1,50,-55,9,15,1,-115,-115],
+   [-7.5,21,68.5,-54,6,19,1,90,-55,9,16,1,-115,-115]],
    knee:[0,-1],elbow:[-1,-.3],dur:1300},
  afundo:{poses:[[0,44,8,18,2,6,46,6,-24,4,0,46,0,-55],
    [-2,28,14,18,2,4,30,10,-24,4,-2,30,0,-55]],
@@ -2417,7 +2471,7 @@ const POSES={
    [2,24,-112,25,3,-1,2,-98,40,52,-2,2,0,-10]],
    knee:[0,1],elbow:[0,-1]},
  panturrUni:{poses:[[0,51,0,3,2,25,76,0,-8,16,21,74,0,-70],
-   [0,57,0,3,9,25,76,0,-8,22,21,74,-50,-70]],
+   [0,59,10,3,10.5,25,76,10,-8,24,21,74,-62,-70]],
    knee:[1,0],elbow:[0,-1],props:[{l:[27,0,27,90]}]},
  deadbug:{poses:[[0,10,-90,28,33,-28,40,-90,23,30,-33,38,-20,-20],
    [0,10,-90,28,33,-54,14,-90,46,12,-33,38,-20,-10],
@@ -2429,11 +2483,11 @@ const POSES={
    [0,10,-90,6,57,0,3,-90,1,53,-1,4,-10,-10],
    [0,10,-90,34,42,0,3,-90,30,38,-1,4,-10,-10]],
    knee:[.7,.7],elbow:[0,-1],dur:1000,thumb:.5},
- hollow:{poses:[[0,14.5,-101,48,20,-54,19,-89,45,17,-50,15,-15,-15],
-   [0,12.6,-96,48,13.5,-54,12,-85,45,11,-50,9,-15,-15]],
+ hollow:{poses:[[0,15,-103,48,24,-54,23,-91,45,20,-50,19,-15,-15],
+   [0,12,-95,48,10,-54,9,-84,45,7,-50,5,-15,-15]],
    knee:[0,1],elbow:[0,1],dur:1500},
- pranchaLat:{poses:[[-14,13,73.5,-62,4,27,2,43,-63,8,-12,15,-90,-90],
-   [-14.5,15.8,74.5,-62,4,27,2,47,-63,8,-10,19,-90,-90]],
+ pranchaLat:{poses:[[-14,12,72,-60,4,27,2,40,-61,8,-14,12,-90,-90],
+   [-14.5,18.5,78,-60,4,27,2,52,-61,8,-4,26,-90,-90]],
    knee:[0,-1],elbow:[0,-1],elbowB:[0,1],dur:1500},
  bicicleta:{poses:[[0,11,-72,14,30,-34,24,-60,44,16,-38,22,-30,-10],
    [0,11,-70,18,30,-34,24,-62,13,27,-38,22,-30,-30],
@@ -2459,10 +2513,10 @@ const POSES={
    [0,51,0,2,2,30,79,0,-3,2,25,77,0,0],
    [0,51,0,2,2,6,108,0,-3,2,-6,108,0,0],
    [0,51,0,2,2,-25,79,0,-3,2,-30,77,0,0]],knee:[1,0],elbow:[0,-1],dur:900,thumb:.25},
- quadril:{poses:[[4,50,0,4,2,10,49,0,-4,2,0,49,0,0],
-   [0,48,0,4,2,6,47,0,-4,2,-4,47,0,0],
-   [-4,50,0,4,2,2,49,0,-4,2,-8,49,0,0],
-   [0,52,0,4,3,6,51,0,-4,3,-4,51,0,0]],knee:[1,0],elbow:[-1,-.2],dur:800,thumb:0},
+ quadril:{poses:[[7,49,2,4,2,13,48,2,-4,2,3,48,0,0],
+   [0,47,-2,4,2,6,45,-2,-4,2,-4,45,0,0],
+   [-7,49,-2,4,2,-1,48,-2,-4,2,-11,48,0,0],
+   [0,50.5,2,4,2,6,49.5,2,-4,2,-4,49.5,0,0]],knee:[1,0],elbow:[-1,-.2],dur:800,thumb:0},
  gatoVaca:{poses:[[-18,24,72,-40,3,11,2,55,-44,5,7,2,-160,-160],
    [-16,32,90,-40,3,12,2,105,-44,5,7,2,-160,-160]],
    knee:[0,-1],elbow:[0,-1],dur:1400},
@@ -2593,6 +2647,8 @@ function poseAt(def,phase){const ps=def.poses,n=ps.length,segs=n===2?2:n;
   const ease=(1-Math.cos(Math.PI*t))/2;
   const a=ps[n===2?(i===0?0:1):i],b=ps[n===2?(i===0?1:0):(i+1)%n];
   return lerpPose(a,b,ease)}
+const HOLD_POSES={prancha:1,pranchaLat:1,lsit:1,hollow:1}; /* isométricos: indicador segure */
+const MARGIN_POSES={flexJoelhos:1,gatoVaca:1,crianca:1}; /* margem extra do viewBox */
 const MUSCLE_LABEL={peito:"Peito",ombro:"Ombros",costas:"Costas",abdomen:"Abdômen",coxa:"Pernas"};
 function figureSVG(poseName,muscle,anim){
   const def=POSES[poseName]||POSES.agach,id="fg"+(++figSeq);
@@ -2605,6 +2661,7 @@ function figureSVG(poseName,muscle,anim){
     maxY=Math.max(maxY,pr.r[1]+pr.r[3]+5)}if(pr.l){minX=Math.min(minX,pr.l[0]-5,pr.l[2]-5);
     maxX=Math.max(maxX,pr.l[0]+5,pr.l[2]+5);maxY=Math.max(maxY,pr.l[1]+7,pr.l[3]+7)}});
   minY-=7;
+  if(MARGIN_POSES[poseName]){minX-=2;maxX+=2;minY-=2;maxY+=2}
   const bw=maxX-minX,bh=maxY-minY;
   if(bw<bh*1.15){const extra=(bh*1.15-bw)/2;minX-=extra;maxX+=extra}
   const Wd=maxX-minX,Ht=maxY-minY;
@@ -2624,7 +2681,9 @@ function figureSVG(poseName,muscle,anim){
     circ("musdot2",sk.mus[1],2.7,"#ffb300",' stroke="#fff" stroke-width="1.3"'):"";
   const tag=muscle&&MUSCLE_LABEL[muscle]?
     '<span class="fig-tag"><i></i>'+MUSCLE_LABEL[muscle]+"</span>":"";
-  return '<div class="fig"><svg class="figsvg" data-pose="'+poseName+'" data-muscle="'+(muscle||"")+
+  const hold=HOLD_POSES[poseName]?'<span class="fig-hold">✋ segure</span>':"";
+  const aspect=Wd/Ht,figCls=aspect<1.35?"fig-tall":aspect<1.95?"fig-mid":"fig-wide";
+  return '<div class="fig '+figCls+'"><svg class="figsvg" data-pose="'+poseName+'" data-muscle="'+(muscle||"")+
    '" data-anim="'+(anim?1:0)+'" viewBox="'+minX+" "+(-maxY)+" "+Wd+" "+Ht+
    '" role="img" aria-label="Demonstração animada do exercício">'+
    '<defs>'+
@@ -2649,7 +2708,7 @@ function figureSVG(poseName,muscle,anim){
    '<line x1="'+minX+'" y1="0" x2="'+maxX+'" y2="0" stroke="#c97b3f" stroke-width="2" opacity=".65"/>'+
    '<ellipse class="shadow" cx="'+sk.hip[0]+'" cy="2.2" rx="34" ry="4.6" fill="url(#'+id+'-shadow)"/>'+
    props+limbSVG(sk,"B",id)+torsoSVG(sk,id)+limbSVG(sk,"F",id)+mus+headSVG(sk,id)+
-   "</svg>"+tag+"</div>"}
+   "</svg>"+tag+hold+"</div>"}
 function setLine(el,p,q){if(!el)return;el.setAttribute("x1",p[0]);el.setAttribute("y1",-p[1]);
   el.setAttribute("x2",q[0]);el.setAttribute("y2",-q[1])}
 function paintFigure(svg,sk){
@@ -3042,16 +3101,17 @@ function vTimedList(){
    "<div><b>"+(t.kind==="warm"?"Aquecimento inteligente":"Volta à calma")+"</b><div class='mut small'>"+
    (t.resting?"Pausa · a seguir: "+(t.idx+2):(t.idx+1))+" de "+list.length+
    (t.kind==="warm"&&t.focusLabel?" · foco em "+esc(t.focusLabel):"")+"</div></div></div>"+
-   (t.kind==="warm"&&guidedActive()?'<div class="card guidecard" style="margin-bottom:14px">'+
-     '"<b>🌱 Modo guiado</b><p class=\'small\' style=\'margin-top:4px\'>30s por movimento, pausa de 10s entre eles, tudo automático. Sem forçar.</p></div>"':"")+
-   '<div class="bar org" style="margin-bottom:16px"><i style="width:'+(t.idx/list.length*100)+'%"></i></div>'+
+   '<div class="bar org" style="margin-bottom:10px"><i style="width:'+(t.idx/list.length*100)+'%"></i></div>'+
    figureSVG(item[1],null,true)+
-   "<h1 style='margin-top:12px'>"+(t.resting?"Pausa — a seguir: ":"")+esc(item[0])+"</h1><p class='mut'>"+(t.resting?"Respire. O próximo movimento começa sozinho.":esc(item[2]))+"</p>"+
+   "<h1 class='"+titleCls(item[0])+"'>"+(t.resting?"Pausa — a seguir: ":"")+esc(item[0])+"</h1><p class='mut extip'>"+(t.resting?"Respire. O próximo movimento começa sozinho.":esc(item[2]))+"</p>"+
+   (t.kind==="warm"&&guidedActive()?guideToggleHTML()+
+     (S.guideOpen?'<div class="card guidecard" style="margin-top:10px">'+
+     "<b>🌱 Modo guiado</b><p class='small' style='margin-top:4px'>30s por movimento, pausa de 10s entre eles, tudo automático. Sem forçar.</p></div>":""):"")+
    '<div class="ringwrap bigring">'+ringSVG(remain/t.total,300,16)+
    '<div class="c"><b id="timer-num">'+fmtT(remain)+'</b><span>segundos</span></div></div>'+
-   '<div class="row"><button class="btn ghost" data-act="timed-pause">'+(t.paused?"Continuar":"Pausar")+"</button>"+
-   '<button class="btn ghost" data-act="timed-skip">'+(t.resting?"Começar agora":"Pular este")+"</button></div>"+
-   '<button class="btn" data-act="timed-skipall" style="margin-top:10px">'+
+   '<div class="flowfoot"><div class="row"><button class="btn ghost" data-act="timed-pause">'+(t.paused?"Continuar":"Pausar")+"</button>"+
+   '<button class="btn" data-act="timed-skip">'+(t.resting?"Começar agora":"Pular este")+"</button></div></div>"+
+   '<button class="btn ghost" data-act="timed-skipall" style="margin-top:10px">'+
    (t.kind==="warm"?"Pular aquecimento":"Pular volta à calma")+"</button>"}
 /* contagem falada: fala 1, 2, 3... no ritmo da serie (opcional, no Perfil) */
 let voiceCounting=null;
@@ -3082,7 +3142,8 @@ function totalSets(){return W.items.reduce((a,i)=>a+i.sets,0)}
 function doneSets(){return W.items.reduce((a,i)=>a+i.done.length,0)}
 function guidedWorkHTML(it,ex){
   if(!guidedActive())return "";
-  return '<div class="card guidecard" style="margin-top:14px">'+
+  if(!S.guideOpen)return guideToggleHTML();
+  return guideToggleHTML()+'<div class="card guidecard" style="margin-top:10px">'+
    "<b>🌱 Modo guiado · semana "+guidedWeek()+" de 2</b>"+
    "<p class='small' style='margin-top:6px'><b>Como fazer:</b></p>"+
    '<ol class="steps">'+ex.steps.map(st=>"<li>"+esc(st)+"</li>").join("")+"</ol>"+
@@ -3103,25 +3164,26 @@ function vWork(){
    "<div style='flex:1'><b>"+esc(W.dn)+" · "+esc(LEVELS[W.lv].nome)+"</b>"+
    "<div class='mut small'>Exercício "+(W.ex+1)+" de "+W.items.length+" · série "+(W.set+1)+" de "+it.sets+
    (W.travel?" · ✈️ sem equipamento":"")+(W.quick?" · ⏱ <span id='quick-clock'>0:00</span>":"")+"</div></div></div>"+
-   '<div class="bar" style="margin-bottom:16px"><i style="width:'+(doneSets()/totalSets()*100)+'%"></i></div>'+
+   '<div class="bar" style="margin-bottom:10px"><i style="width:'+(doneSets()/totalSets()*100)+'%"></i></div>'+
    figureSVG(ex.p,ex.mu,true)+
-   "<h1 style='margin-top:16px'>"+esc(it.n)+"</h1>"+
-   '<p class="mut">'+esc(ex.tip)+(it.note?" <b>("+esc(it.note)+")</b>":"")+"</p>"+injuryWarn(it.n)+
+   "<h1 class='"+titleCls(it.n)+"'>"+esc(it.n)+"</h1>"+
+   '<p class="mut extip">'+esc(ex.tip)+(it.note?" <b>("+esc(it.note)+")</b>":"")+"</p>"+injuryWarn(it.n)+
    guidedWorkHTML(it,ex)+
-   '<div class="card" style="margin-top:14px"><p style="text-align:center" class="mut small">Meta da série: <b style="color:var(--org)">'+
+   '<div class="card metacard" style="margin-top:12px;margin-bottom:0"><p style="text-align:center" class="mut small">Meta da série: <b style="color:var(--org)">'+
    it.target+(it.unit==="s"?" segundos":" repetições")+"</b></p>"+
-   '<div style="margin:14px 0">'+stepperHTML("reps",W.reps,it.unit==="s"?"segundos feitos":"repetições feitas",it.unit==="s"?5:1)+"</div>"+
-   stepperHTML("rpe",fmtR(W.rpe),"esforço (RPE 1–10)",0.5)+"</div>"+
+   '<div class="metarow">'+stepperHTML("reps",W.reps,it.unit==="s"?"segundos feitos":"repetições feitas",it.unit==="s"?5:1)+
+   stepperHTML("rpe",fmtR(W.rpe),"esforço (RPE 1–10)",0.5)+"</div></div>"+
+   '<div class="flowfoot">'+
    (S.voiceCount?(voiceCounting?
-     '<button class="btn" data-act="voice-count-stop" id="voice-count-label" style="margin-bottom:10px">🔊 Contando… toque para parar</button>':
-     '<button class="btn ghost" data-act="voice-count" style="margin-bottom:10px">🔊 Contar '+
+     '<button class="btn" data-act="voice-count-stop" id="voice-count-label" style="margin-bottom:8px">🔊 Contando… toque para parar</button>':
+     '<button class="btn ghost" data-act="voice-count" style="margin-bottom:8px">🔊 Contar '+
        (it.unit==="s"?"o tempo":"as repetições")+" em voz alta ("+it.target+
        (it.unit==="s"?"s":" reps")+")</button>"):"")+
    '<button class="btn green" data-act="complete-set">✓ Concluir série</button>'+
    '<div class="aux"><button data-act="add-set">+ Série</button>'+
    '<button data-act="undo-set" '+(doneSets()?"":"disabled")+">Desfazer</button>"+
    '<button data-act="skip-ex">Pular</button>'+
-   '<button data-act="swap-open" '+(W.set===0&&!it.done.length?"":"disabled")+">Trocar</button></div>"+
+   '<button data-act="swap-open" '+(W.set===0&&!it.done.length?"":"disabled")+">Trocar</button></div></div>"+
    '<button class="btn ghost" data-act="fav-save" data-v="atual" style="margin-top:10px">⭐ Salvar este treino como favorito</button>';
   if(swapOpen){
     const alts=Object.values(EX).filter(e=>e.g===ex.g&&e.n!==it.n&&(!W.travel||TRAVEL_SAFE.indexOf(e.n)>=0));
@@ -3165,13 +3227,13 @@ function vRest(){
     h+='<div class="resttop"><div class="ringwrap bigring restr">'+ringSVG(remain/W.restTotal,168,13)+
      '<div class="c"><b id="timer-num">'+fmtT(remain)+'</b><span>respire fundo</span></div></div>'+
      '<div class="restnext"><span class="pill">'+(nx.same?"Próxima série":"Próximo exercício")+"</span>"+
-     "<h2>"+esc(it.n)+"</h2>"+
+     "<h2 class=\'"+(it.n.length>23?"long":"")+"\'>"+esc(it.n)+"</h2>"+
      '<p class="mut small"><b>Série '+nx.set+" de "+it.sets+" · meta "+it.target+
       (it.unit==="s"?" segundos":" repetições")+"</b>"+
       (it.note?" · "+esc(it.note):"")+"</p>"+
      '<p class="small" style="margin-top:6px">'+esc(ex.tip)+"</p></div></div>"+
      figureSVG(ex.p,ex.mu,true)+injuryWarn(it.n)+
-     '<p class="mut small" style="text-align:center;margin:10px 0 14px">Observe o movimento enquanto descansa — '+
+     '<p class="mut small" style="text-align:center;margin:8px 0 0">Observe o movimento enquanto descansa — '+
       (nx.same?"é a série seguinte deste exercício.":"é assim que o próximo exercício é feito.")+"</p>"
   }else{
     h+='<div class="ringwrap bigring">'+ringSVG(remain/W.restTotal,300,16)+
@@ -3179,14 +3241,15 @@ function vRest(){
      '<div class="card" style="text-align:center"><span class="mut small">A seguir</span>'+
      "<h2 style='margin:4px 0 0'>"+esc(nextLabel())+"</h2></div>"
   }
-  if(guidedActive())h+='<div class="card guidecard"><b>🌱 Modo guiado</b>'+
+  if(guidedActive())h+=guideToggleHTML("🌱 Modo guiado: respire fundo e observe o próximo movimento")+
+   (S.guideOpen?'<div class="card guidecard" style="margin-top:10px"><b>🌱 Modo guiado</b>'+
    '<p class="small" style="margin-top:6px">Descanso é parte do treino: respire fundo, solte os ombros e '+
    "observe o boneco acima — é exatamente o movimento da próxima série. Quando o apito tocar, você já sabe o que fazer. "+
-   "Precisa de mais tempo? Use <b>+15s</b> sem culpa.</p></div>";
-  h+='<div class="row"><button class="btn ghost" data-act="rest-adj" data-d="-15">−15s</button>'+
+   "Precisa de mais tempo? Use <b>+15s</b> sem culpa.</p></div>":"");
+  h+='<div class="flowfoot"><div class="row"><button class="btn ghost" data-act="rest-adj" data-d="-15">−15s</button>'+
    '<button class="btn ghost" data-act="rest-pause">'+(W.restPaused?"Continuar":"Pausar")+"</button>"+
    '<button class="btn ghost" data-act="rest-adj" data-d="15">+15s</button></div>'+
-   '<button class="btn" data-act="rest-skip" style="margin-top:10px">Pular descanso</button>'+
+   '<button class="btn" data-act="rest-skip" style="margin-top:8px">Pular descanso</button></div>'+
    '<button class="btn ghost" data-act="undo-set" style="margin-top:10px">Desfazer última série</button>';
   return h}
 function finishWorkout(){
@@ -3292,17 +3355,17 @@ function vCardio(){
   return '<div class="topbar"><button class="back" data-act="exit-flow" aria-label="Sair e salvar">←</button>'+
    "<div style='flex:1'><b>Cárdio de "+C.min+" min · "+esc(CARDIO_STYLE[C.style])+"</b>"+
    "<div class='mut small'>"+fmtT(doneDur)+" de "+fmtT(C.total)+"</div></div></div>"+
-   '<div class="bar" style="margin-bottom:16px"><i style="width:'+(doneDur/C.total*100)+'%"></i></div>'+
+   '<div class="bar" style="margin-bottom:10px"><i style="width:'+(doneDur/C.total*100)+'%"></i></div>'+
    figureSVG(preview?preview.pose:s.pose,preview?(pex?pex.mu:null):(ex?ex.mu:null),true)+
-   '<p class="lbl" style="margin:16px 0 4px">'+label+"</p><h1>"+esc(s.n)+"</h1>"+
-   (preview?'<p class="mut"><b>A seguir: '+esc(preview.n)+"</b>"+
+   '<p class="lbl" style="margin:12px 0 2px">'+label+"</p><h1 class='"+titleCls(s.n)+"' style='margin-top:0'>"+esc(s.n)+"</h1>"+
+   (preview?'<p class="mut extip"><b>A seguir: '+esc(preview.n)+"</b>"+
       (pex?" — "+esc(pex.tip):"")+"</p>"
-    :ex?'<p class="mut">'+esc(ex.tip)+"</p>":"")+
+    :ex?'<p class="mut extip">'+esc(ex.tip)+"</p>":"")+
    '<div class="ringwrap bigring">'+ringSVG(remain/s.dur,300,16)+
-   '<div class="c"><b id="timer-num" style="font-size:2.6rem">'+fmtT(remain)+'</b><span>segundos</span></div></div>'+
-   (next&&!preview?'<p class="mut small" style="text-align:center;margin-bottom:14px">A seguir: <b>'+esc(next.n)+"</b></p>":"")+
-   '<div class="row"><button class="btn ghost" data-act="cardio-pause">'+(C.paused?"Continuar":"Pausar")+"</button>"+
-   '<button class="btn" data-act="cardio-skip">Pular</button></div>'}
+   '<div class="c"><b id="timer-num">'+fmtT(remain)+'</b><span>segundos</span></div></div>'+
+   (next&&!preview?'<p class="mut small" style="text-align:center">A seguir: <b>'+esc(next.n)+"</b></p>":"")+
+   '<div class="flowfoot"><div class="row"><button class="btn ghost" data-act="cardio-pause">'+(C.paused?"Continuar":"Pausar")+"</button>"+
+   '<button class="btn" data-act="cardio-skip">Pular</button></div></div>'}
 function vCardioRpe(){
   const est=kcalEstimate(C.min,"cardio",cardioRpe,C.style);
   return '<p class="lbl" style="text-align:center">Cárdio concluído</p>'+
@@ -3334,8 +3397,8 @@ function vLibDetail(){
     :'<span class="chip">'+esc(n)+"</span>";
   return '<div class="topbar"><button class="back" data-act="lib-back" aria-label="Voltar">←</button>'+
    "<div><span class='pill'>"+esc(e.g)+"</span></div></div>"+
-   figureSVG(e.p,e.mu,true)+"<h1 style='margin-top:16px'>"+esc(e.n)+"</h1>"+
-   '<p class="mut">'+esc(e.tip)+"</p>"+injuryWarn(e.n)+
+   figureSVG(e.p,e.mu,true)+"<h1 class='"+titleCls(e.n)+"'>"+esc(e.n)+"</h1>"+
+   '<p class="mut extip">'+esc(e.tip)+"</p>"+injuryWarn(e.n)+
    (best?'<p style="margin-top:10px"><span class="pill">Recorde: '+best+"</span></p>":"")+
    exHistoryHTML(e.n,true)+
    '<p class="lbl">Como fazer</p><div class="card"><ol class="steps">'+
@@ -4778,6 +4841,8 @@ document.addEventListener("click",e=>{
    case "privacy-back":view=termsReturn||"home";render();break;
    case "exp-toggle":EXP[v]=!expOpen(v,false);lsSet("vinyfit.exp.v1",EXP);
      if(EXP[v])expStack.push(v);
+     preserveScroll=true;render();break;
+   case "guide-toggle":S.guideOpen=S.guideOpen?0:1;save();
      preserveScroll=true;render();break;
    case "nav":view=v;libDetail=null;focusOpen=false;eraseArm=false;render();break;
    case "obj":{if(!OBJ_TIP[v])break;
