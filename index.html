@@ -1631,6 +1631,54 @@ let pixPollT=null,pixGen=0,showCode=false,servBootChecked=false;
 let pixPollDelay=6000;
 let showRestore=false,restoreError="",restoreBusy=false,restoreMsg="";
 function servEmailOk(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e||"")}
+/* teste grátis por e-mail verificado: o servidor registra 1 teste por
+   e-mail+produto; apagar/reinstalar e confirmar o mesmo e-mail devolve
+   só os dias restantes. Quem já tem acesso neste aparelho não passa
+   por aqui. */
+const TRIAL_PRODUTO="completa";
+let trialFlow={phase:"idle",email:"",codigo:"",err:"",msg:"",busy:false};
+async function trialPedirCodigo(){
+ if(trialFlow.busy)return;
+ const email=String(trialFlow.email||"").trim().toLowerCase();
+ if(!servEmailOk(email)){trialFlow.err="Digite um e-mail válido para receber o código.";render();
+  const i=$("#trial-email");if(i)i.focus();return}
+ trialFlow.busy=true;trialFlow.err="";trialFlow.msg="Enviando o código para "+email+"… (o servidor pode levar até 1 minuto para acordar)";render();
+ try{
+  const d=await servPost("/v2/teste/codigo",{email:email,produto:TRIAL_PRODUTO},90000);
+  trialFlow.phase="code";trialFlow.codigo="";
+  trialFlow.msg=d.restaurando?"Esse e-mail já tem um teste em andamento: confirme o código para recuperar os dias restantes neste aparelho.":
+   "Código enviado para "+email+". Confira a caixa de entrada (e o spam) e digite os 6 números.";
+ }catch(e){
+  trialFlow.msg="";
+  trialFlow.err=e&&e.status===409?e.message:
+   e&&e.status===503?"O teste por e-mail está sendo configurado. Tente de novo daqui a pouco ou assine pelo Pix.":
+   "Não foi possível enviar o código agora. Confira a internet e tente de novo.";
+ }
+ trialFlow.busy=false;render();
+ const i=$("#trial-code");if(i&&trialFlow.phase==="code")i.focus()}
+async function trialConfirmar(){
+ if(trialFlow.busy)return;
+ const email=String(trialFlow.email||"").trim().toLowerCase();
+ const codigo=String(trialFlow.codigo||"").replace(/\D/g,"");
+ if(codigo.length!==6){trialFlow.err="Digite os 6 números do código que chegou no e-mail.";render();return}
+ trialFlow.busy=true;trialFlow.err="";trialFlow.msg="Conferindo o código…";render();
+ try{
+  const d=await servPost("/v2/teste/confirmar",{email:email,codigo:codigo,produto:TRIAL_PRODUTO,deviceHash:deviceHash()},90000);
+  const vd=d.vencimento?new Date(d.vencimento):null;
+  const expD=vd&&!isNaN(vd)?actDayNum(vd):actExpiryFor("T");
+  ACT={type:"T",hash:"trial-email",src:"servidor",email:email,expD:expD,at:Date.now(),maxSeen:Date.now()};
+  lsSet(KACT,ACT);lsSet(KTRIAL,1);actError="";buzz([80,40,80]);
+  pixGen++;stopPixPoll();pix.phase="idle";pix.cobranca=null;pix.msg="";pix.err="";
+  trialFlow={phase:"idle",email:"",codigo:"",err:"",msg:"",busy:false};
+  if(!S.ob){obStep=0;obData={name:personName(),level:null,obj:null,goal:3,inj:[],weight:"",lowMob:S.lowMob?1:0};
+   view="onboard"}else view="home";
+  render();
+  toast(d.restaurado?"Teste recuperado! 🎉 Seus dias restantes valem até "+actFmtDate(expD)+".":
+   "Teste grátis ativado! 🎉 7 dias com tudo liberado, até "+actFmtDate(expD)+".");
+ }catch(e){
+  trialFlow.msg="";
+  trialFlow.err=e&&e.message?e.message:"Não foi possível confirmar agora. Tente de novo.";
+  trialFlow.busy=false;render()}}
 function servOnline(){return typeof navigator==="undefined"||navigator.onLine!==false}
 function servSleep(ms){return new Promise(r=>setTimeout(r,ms))}
 /* erro que vale repetir numa consulta: rede/timeout ou 502/503/504.
@@ -2183,10 +2231,28 @@ function vActivation(){
  else if(ACT&&ACT.src==="servidor"&&ACT.email)
   h+='<p class="actlast"><span class="pill">Última compra: Pix · '+esc(ACT.email)+"</span></p>";
  /* ---- caminho principal primeiro: teste grátis ---- */
- if(trial)
-  h+='<button class="btn green actmain" data-act="act-trial">Começar 7 dias grátis</button>'+
-   '<p class="actnote">Tudo liberado por 7 dias · sem código, sem cartão, sem cobrança automática · uma vez por aparelho</p>'+
-   '<div class="actdiv"><span>ou assine pelo Pix</span></div>';
+ if(trial){
+  h+='<div class="trialbox"><b>🎁 7 dias grátis, tudo liberado</b>'+
+   '<p class="actnote" style="text-align:left;margin:6px 0">Sem cartão e sem cobrança automática. '+
+   'Confirme seu e-mail: é ele que guarda seu teste — se apagar o app, você recupera os dias restantes com o mesmo e-mail.</p>';
+  if(trialFlow.phase!=="code"){
+   h+='<label for="trial-email" class="small"><b>Seu e-mail</b></label>'+
+    '<input type="email" id="trial-email" placeholder="voce@email.com" autocomplete="email" '+
+    'inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" '+
+    'aria-label="Seu e-mail para o teste grátis" value="'+esc(trialFlow.email)+'" style="margin:8px 0 4px"'+(trialFlow.busy?" disabled":"")+">"+
+    '<button class="btn green actmain" data-act="trial-send" style="margin-top:8px"'+(trialFlow.busy?" disabled":"")+'>Começar 7 dias grátis</button>';
+  }else{
+   h+='<label for="trial-code" class="small"><b>Código de 6 números enviado para '+esc(trialFlow.email)+'</b></label>'+
+    '<input type="text" id="trial-code" placeholder="000000" autocomplete="one-time-code" '+
+    'inputmode="numeric" maxlength="6" aria-label="Código de confirmação" value="'+esc(trialFlow.codigo)+'" style="margin:8px 0 4px;letter-spacing:6px;text-align:center;font-size:1.3rem"'+(trialFlow.busy?" disabled":"")+">"+
+    '<button class="btn green actmain" data-act="trial-confirm" style="margin-top:8px"'+(trialFlow.busy?" disabled":"")+'>Confirmar e liberar meu teste</button>'+
+    '<p class="actlinks"><button data-act="trial-resend">Reenviar código</button>'+
+    '<button data-act="trial-back">Trocar o e-mail</button></p>';
+  }
+  if(trialFlow.msg)h+='<div class="pixstatus" role="status"><span>'+esc(trialFlow.msg)+"</span></div>";
+  if(trialFlow.err)h+='<p class="acterr" role="alert" style="text-align:left">'+esc(trialFlow.err)+"</p>";
+  h+="</div>"+
+   '<div class="actdiv"><span>ou assine pelo Pix</span></div>';}
  /* ---- planos / Pix ---- */
  if(vitalicio){
   h+='<p class="actnote" style="font-size:.95rem">Você já tem o plano <b>vitalício</b> neste aparelho, sem vencimento — não precisa comprar de novo. 💪</p>';
@@ -2299,7 +2365,7 @@ function vActivation(){
   suporteHTML()+"</div>";
  /* ---- ação principal na zona do polegar ---- */
  if(trial)
-  h+='<div class="actsticky"><button class="btn green" data-act="act-trial">Começar 7 dias grátis</button>'+
+  h+='<div class="actsticky"><button class="btn green" data-act="trial-focus">Começar 7 dias grátis</button>'+
    '<p>Sem cartão · <button data-act="terms-open" data-v="activate" style="color:var(--org);font-weight:800;text-decoration:underline">Termos de Uso</button></p></div>';
  else if(!vitalicio&&pix.phase!=="waiting"&&!busy)
   h+='<div class="actsticky"><button class="btn" data-act="pix-generate">'+
@@ -2397,7 +2463,7 @@ function termsBodyHTML(){
   "<li>Se você é menor de idade, use o VinyFit somente com autorização e acompanhamento de um responsável.</li></ul>"+
   "<p>Você é responsável por avaliar se está em condições de treinar e pela forma como executa os exercícios.</p>"],
  ["3. Planos, pagamento e ativação",
-  "<p>Os planos do VinyFit são: <b>teste grátis</b> de 7 dias (uma vez por aparelho), <b>mensal</b> de R$ 19,99 por 30 dias, <b>semestral</b> de R$ 59,90 por 180 dias e <b>anual</b> de R$ 79,90 por 365 dias. Planos comprados antes da mudança de 25/12/2026 e ainda vigentes continuam valendo até o vencimento contratado — inclusive o anual antigo de R$ 59,90 e o vitalício, que não é mais vendido, mas quem já comprou mantém o acesso sem vencimento.</p>"+
+  "<p>Os planos do VinyFit são: <b>teste grátis</b> de 7 dias (uma vez por e-mail confirmado, por versão do app), <b>mensal</b> de R$ 19,99 por 30 dias, <b>semestral</b> de R$ 59,90 por 180 dias e <b>anual</b> de R$ 79,90 por 365 dias. Planos comprados antes da mudança de 25/12/2026 e ainda vigentes continuam valendo até o vencimento contratado — inclusive o anual antigo de R$ 59,90 e o vitalício, que não é mais vendido, mas quem já comprou mantém o acesso sem vencimento.</p>"+
   "<ul><li>O pagamento é feito no <b>Pix dentro do próprio app</b>, processado pelo Mercado Pago: você informa seu e-mail para a cobrança e o recibo, paga pelo QR Code ou copia-e-cola e o acesso é liberado automaticamente na confirmação. A validade conta a partir da confirmação do pagamento. Em alguns canais de venda, o acesso também pode ser liberado por <b>código de ativação manual</b>, com validade contada do dia em que o código é ativado.</li>"+
   "<li><b>Não há renovação nem cobrança automática</b>: ao vencer, o acesso é bloqueado sem apagar seus dados, e a renovação é feita com um novo pagamento ou código.</li>"+
   "<li>A assinatura é <b>pessoal e intransferível</b>: não compartilhe, revenda ou distribua seu acesso nem o aplicativo. O <b>e-mail informado no pagamento não é senha</b> e, sozinho, não recupera o acesso em outro aparelho.</li>"+
@@ -5792,16 +5858,11 @@ document.addEventListener("click",e=>{
      toast("VinyFit ativado! 🎉 Plano "+actLabel(ACT.type).toLowerCase()+
        (ACT.type==="V"?", sem vencimento.":", válido até "+actFmtDate(ACT.expD)+"."));
      break}
-   case "act-trial":{if(!actTrialAvailable()){
-       toast("O teste grátis já foi utilizado neste aparelho.");render();break}
-     ACT={type:"T",hash:"trial",expD:actExpiryFor("T"),at:Date.now(),maxSeen:Date.now()};
-     lsSet(KACT,ACT);lsSet(KTRIAL,1);actError="";buzz([80,40,80]);
-     pixGen++;stopPixPoll();pix.phase="idle";pix.cobranca=null;pix.msg="";pix.err="";
-     if(!S.ob){obStep=0;obData={name:personName(),level:null,obj:null,goal:3,inj:[],weight:"",lowMob:S.lowMob?1:0};
-       view="onboard"}else view="home";
-     render();
-     toast("Teste grátis ativado! 🎉 7 dias com tudo liberado, até "+actFmtDate(ACT.expD)+".");
-     break}
+   case "trial-focus":{const i=$("#trial-email")||$("#trial-code");
+     if(i){i.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>i.focus(),350)}break}
+   case "trial-send":case "trial-resend":trialPedirCodigo();break;
+   case "trial-confirm":trialConfirmar();break;
+   case "trial-back":trialFlow.phase="idle";trialFlow.codigo="";trialFlow.err="";trialFlow.msg="";render();break;
    case "pix-plan":if(SERV_PLANOS[v]){pix.plano=v;pix.err="";preserveScroll=true;render()}break;
    case "pix-generate":pixGenerate();break;
    case "pix-check":pixCheck();break;
@@ -6224,6 +6285,8 @@ document.addEventListener("keydown",e=>{
     const b=document.querySelector('[data-act="act-submit"]');if(b)b.click()}
   if(e.target.id==="pix-email"){e.preventDefault();
     const b=document.querySelector('[data-act="pix-generate"]');if(b)b.click()}
+  if(e.target.id==="trial-email"){e.preventDefault();trialPedirCodigo()}
+  if(e.target.id==="trial-code"){e.preventDefault();trialConfirmar()}
 });
 document.addEventListener("change",e=>{
   if(e.target.id==="terms-check"){const b=$("#terms-accept");
@@ -6247,6 +6310,8 @@ document.addEventListener("change",e=>{
     setAvatar(e.target.files[0]);e.target.value=""}});
 document.addEventListener("input",e=>{
   if(e.target.id==="pix-email")pix.email=e.target.value;
+  if(e.target.id==="trial-email")trialFlow.email=e.target.value;
+  if(e.target.id==="trial-code")trialFlow.codigo=e.target.value.replace(/\D/g,"").slice(0,6);
   if(e.target.id==="pix-consent")pix.consent=!!e.target.checked;
   if(e.target.id==="act-code"){
     const pos=e.target.selectionStart;
@@ -6408,7 +6473,7 @@ function bootApp(){
 bootApp();
 /* ===== 1.14: aviso de nova versão (endereço fixo, só lê a versão;
    nada executa sozinho; Android confirma a instalação) ===== */
-const APP_VERSION="1.17.0";
+const APP_VERSION="1.17.1";
 const UPDATE_CHECK_URL="https://viniciusfloressilva-sys.github.io/vinyfit-app/versao.json";
 const UPDATE_DOWNLOAD_URL="https://github.com/viniciusfloressilva-sys/vinyfit-app/releases/latest/download/VinyFit.apk";
 function verCmp(a,b){const pa=String(a).split(".").map(Number),pb=String(b).split(".").map(Number);
