@@ -6473,9 +6473,24 @@ function bootApp(){
 bootApp();
 /* ===== 1.14: aviso de nova versão (endereço fixo, só lê a versão;
    nada executa sozinho; Android confirma a instalação) ===== */
-const APP_VERSION="1.17.1";
-const UPDATE_CHECK_URL="https://viniciusfloressilva-sys.github.io/vinyfit-app/versao.json";
-const UPDATE_DOWNLOAD_URL="https://github.com/viniciusfloressilva-sys/vinyfit-app/releases/latest/download/VinyFit.apk";
+const APP_VERSION="1.17.2";
+const UPDATE_SOURCES=[
+ {check:"https://vinyfit.github.io/vinyfit-app/versao.json",download:"https://github.com/vinyfit/vinyfit-app/releases/latest/download/VinyFit.apk"},
+ {check:"https://viniciusfloressilva-sys.github.io/vinyfit-app/versao.json",download:"https://github.com/viniciusfloressilva-sys/vinyfit-app/releases/latest/download/VinyFit.apk"}
+];
+const UPDATE_CHECK_URL=UPDATE_SOURCES[0].check;
+const UPDATE_DOWNLOAD_URL=UPDATE_SOURCES[0].download;
+async function fetchUpdateSource(){
+ for(const src of UPDATE_SOURCES){
+  try{
+   const r=await fetch(src.check,{cache:"no-store"});
+   if(!r.ok)continue;
+   const j=await r.json();
+   if(j&&j.versao)return{j,download:src.download};
+  }catch(e){}
+ }
+ return null;
+}
 function verCmp(a,b){const pa=String(a).split(".").map(Number),pb=String(b).split(".").map(Number);
   for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return(pa[i]||0)-(pb[i]||0)}return 0}
 function checkUpdate(manual){
@@ -6483,7 +6498,7 @@ function checkUpdate(manual){
     const snooze=lsGet("vinyfit.updSnooze");
     if(!manual&&snooze&&Date.now()<snooze)return;
     if(manual)toast("Checando atualização… 🔄");
-    fetch(UPDATE_CHECK_URL,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
+    fetchUpdateSource().then(found=>{const j=found&&found.j;const downloadUrl=found?found.download:UPDATE_DOWNLOAD_URL;
       if(!j||!j.versao){if(manual)toast("Não consegui checar agora. Confira sua internet e tente de novo.");return}
       if(verCmp(j.versao,APP_VERSION)<=0){
         if(manual)toast("Você já está na versão mais nova ("+APP_VERSION+") ✅");return}
@@ -6493,14 +6508,14 @@ function checkUpdate(manual){
       bar.innerHTML='<div style="flex:1"><b>🚀 Saiu uma nova versão ('+esc(j.versao)+')</b>'+
         '<small>'+(native?"Toque em Atualizar para baixar e instalar por cima — seus dados ficam.":
           "Feche e abra o app de novo para atualizar — seus dados ficam.")+"</small></div>"+
-        (native?'<a class="updgo" href="'+UPDATE_DOWNLOAD_URL+'">Atualizar</a>':
+        (native?'<a class="updgo" href="'+downloadUrl+'">Atualizar</a>':
           '<button class="updgo" type="button">Atualizar</button>')+
         '<button class="updlater" type="button">Depois</button>';
       document.body.appendChild(bar);document.body.classList.add("upd-open");
       bar.querySelector(".updlater").onclick=()=>{
         lsSet("vinyfit.updSnooze",Date.now()+3*864e5);bar.remove();document.body.classList.remove("upd-open")};
       if(!native)bar.querySelector(".updgo").onclick=()=>location.reload();
-      if(manual){toast("Saiu a versão "+j.versao+"! Baixando a atualização 🚀");if(native){location.href=UPDATE_DOWNLOAD_URL}else{location.reload()}}
+      if(manual){toast("Saiu a versão "+j.versao+"! Baixando a atualização 🚀");if(native){location.href=downloadUrl}else{location.reload()}}
     }).catch(()=>{if(manual)toast("Não consegui checar agora. Confira sua internet e tente de novo.")});
   }catch(e){if(manual)toast("Não consegui checar agora. Tente de novo.")}}
 setTimeout(checkUpdate,2500);
