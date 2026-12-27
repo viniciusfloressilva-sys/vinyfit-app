@@ -75,6 +75,13 @@ footer{text-align:center;color:#999;margin-top:36px;line-height:1.7;font-size:14
 .step b{display:block;color:#fff;margin-bottom:4px}
 .sticky div{grid-template-columns:1fr 1.2fr 1fr!important}
 .sticky a{font-size:15px;padding:14px 4px}
+
+.activation{background:linear-gradient(180deg,#241407,#19191d);border:2px solid #ff7a00;border-radius:18px;padding:20px 18px;margin:22px 0 4px;text-align:left;box-shadow:0 14px 36px rgba(255,110,0,.18)}
+.activation h2{margin:0 0 6px;font-size:24px}.activation .lead2{color:#ddd;margin:0 0 14px}
+.activation ol{margin:0;padding:0;list-style:none;counter-reset:ativacao}
+.activation li{counter-increment:ativacao;position:relative;padding:10px 0 10px 46px;border-bottom:1px solid #3a2a1a;color:#ddd}
+.activation li:last-child{border-bottom:0}.activation li::before{content:counter(ativacao);position:absolute;left:0;top:8px;width:32px;height:32px;border-radius:50%;background:#ff7a00;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center}
+.activation b{color:#fff}.activation .warn{background:#0d0d0f;border:1px solid #4a341d;border-radius:12px;padding:12px 14px;margin-top:14px;color:#ffd9ad}
 </style></head><body>
 <div class="topbar">7 dias grátis · sem cartão · sem cobrança automática</div>
 <main>
@@ -98,6 +105,17 @@ footer{text-align:center;color:#999;margin-top:36px;line-height:1.7;font-size:14
 <a class="btn2" href="https://vinyfit.github.io/vinyfit-app/">Abrir no iPhone</a></div>
 </div>
 <ul class="checks"><li>✓ 7 dias grátis</li><li>✓ Sem cartão</li><li>✓ Sem cobrança automática</li><li>✓ Sem equipamento</li></ul>
+<div class="activation" id="ativacao-email">
+<h2>Baixou? Ative seus 7 dias grátis pelo e-mail</h2>
+<p class="lead2">Depois de instalar no Android — ou abrir no iPhone — siga esta ordem:</p>
+<ol>
+<li><b>Abra o VinyFit</b> e toque em <b>“Começar 7 dias grátis”</b>.</li>
+<li><b>Digite seu e-mail</b> no app e confirme o envio do código.</li>
+<li><b>Abra esse e-mail</b> e copie o <b>código de 6 números</b>.</li>
+<li><b>Volte ao VinyFit</b>, cole os 6 números na caixa dos 7 dias grátis e confirme.</li>
+</ol>
+<div class="warn"><b>Atenção:</b> o código vale por <b>15 minutos</b>. Não achou o e-mail? Confira <b>spam/lixo eletrônico</b> e promoções. <b>Nunca compartilhe esse código.</b> Ele não é o código de ativação VF-.</div>
+</div>
 </section>
 
 <h2>Já começou outras vezes e parou?</h2>
@@ -185,6 +203,7 @@ footer{text-align:center;color:#999;margin-top:36px;line-height:1.7;font-size:14
 <div class="note"><b>Já pagou o Pix?</b> Não pague de novo: abra o app e toque em conferir o pagamento. Depois de pagar, guarde o código de recuperação <b>VF-LIC-...</b> que aparece no Perfil — ele recupera seu acesso em outro aparelho.</div>
 
 <h2>Perguntas frequentes</h2>
+<details><summary>Baixei o app. Como ativo os 7 dias grátis?</summary><p>Abra o VinyFit, toque em “Começar 7 dias grátis”, digite seu e-mail e abra a mensagem que chegar. Copie o código de 6 números, volte ao app, cole na caixa dos 7 dias grátis e confirme. O código vale por 15 minutos; se não encontrar o e-mail, confira spam/lixo eletrônico e promoções. Nunca compartilhe esse código.</p></details>
 <details><summary>Depois dos 7 dias grátis, cobra sozinho?</summary><p>Não. Não pedimos cartão e não há cobrança automática. Depois dos 7 dias, você só paga pelo Pix se quiser continuar.</p></details>
 <details><summary>Por que não está na Play Store? É seguro baixar?</summary><p>O VinyFit é oferecido direto pelo criador, pessoa física, sem intermediário de loja. O arquivo oficial é o deste link (o mesmo da bio do @viny.fit). O Android pode mostrar um aviso ao instalar fora da loja — é o comportamento padrão para qualquer app direto. Não baixe o VinyFit de outros sites.</p></details>
 <details><summary>Como funciona o pagamento por Pix?</summary><p>Dentro do app você escolhe o plano, gera o Pix e paga no seu banco. O acesso libera no próprio app. Sem cartão, sem débito automático e sem renovação sozinha: quando o plano vence, você decide se paga de novo.</p></details>
