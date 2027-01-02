@@ -14,10 +14,10 @@ body{background:#000;color:#fff;font-family:Arial,Helvetica,system-ui,sans-serif
 img{max-width:100%;display:block}
 a{color:var(--org2)}
 .poster{max-width:480px;margin:0 auto;background:#050505;position:relative;overflow:hidden;box-shadow:0 0 60px rgba(255,106,0,.25)}
-.hero{position:relative;min-height:660px;padding:14px 16px 18px;background:radial-gradient(420px 300px at 95% 0%,rgba(255,106,0,.45),transparent 60%),linear-gradient(160deg,#1a0f05,#000 55%)}
+.hero{position:relative;padding:14px 16px 16px;background:radial-gradient(420px 300px at 95% 0%,rgba(255,106,0,.45),transparent 60%),linear-gradient(160deg,#1a0f05,#000 55%)}
 .hero::before{content:"";position:absolute;right:-70px;top:60px;width:190px;height:26px;background:linear-gradient(90deg,transparent,var(--org));transform:rotate(-38deg)}
 .hero::after{content:"";position:absolute;right:-40px;bottom:52px;width:260px;height:34px;background:linear-gradient(90deg,transparent,rgba(255,106,0,.75));transform:rotate(-24deg)}
-.casal{position:absolute;right:14px;top:0;height:610px;width:auto;max-width:none}
+.casal{position:absolute;right:0;top:0;height:545px;width:auto;max-width:none}
 .hero-in{position:relative;z-index:2}
 .logo{width:168px;height:auto;filter:drop-shadow(0 2px 8px rgba(0,0,0,.8))}
 .hero h1{font-size:41px;line-height:1.04;font-weight:900;letter-spacing:-.5px;margin:16px 0 12px;text-shadow:0 3px 14px rgba(0,0,0,.9);max-width:275px}
@@ -40,10 +40,8 @@ a{color:var(--org2)}
 .arrow .ic{width:26px;height:26px}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,#ffa02e,var(--org));color:#160a00;font-weight:900;text-decoration:none;border-radius:999px;text-align:center;box-shadow:0 8px 26px rgba(255,106,0,.45)}
 .btn-hero{width:252px;max-width:100%;font-size:19px;padding:15px 8px}
-.trustline{font-size:13px;font-weight:700;margin-top:10px;text-shadow:0 2px 8px #000}
-.phone-hero{position:absolute;right:8px;bottom:64px;width:128px;z-index:3;border:3px solid #444;border-radius:24px;padding:5px;background:#000;transform:rotate(3deg);box-shadow:0 18px 40px rgba(0,0,0,.75)}
-.phone-hero img{border-radius:19px;width:100%;height:250px;object-fit:cover;object-position:top}
-.sec{padding:20px 14px 6px}
+.trustline{max-width:245px;font-size:13px;font-weight:700;margin-top:10px;text-shadow:0 2px 8px #000}
+.sec{padding:14px 14px 6px}
 .sec-t{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:900;margin-bottom:16px;white-space:nowrap}
 .sec-t::before,.sec-t::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,transparent,var(--org))}
 .sec-t::after{background:linear-gradient(90deg,var(--org),transparent)}
@@ -119,7 +117,7 @@ footer small{flex-basis:100%;text-align:center;color:var(--mut);font-size:12px;l
 .activation .warn{margin-top:14px;background:rgba(0,0,0,.4);border-radius:14px;padding:13px;font-size:14px}
 .video{margin:22px auto 0;max-width:340px;position:relative}
 .video video{width:100%;border-radius:22px;border:1.5px solid var(--line);background:#000;aspect-ratio:9/16;object-fit:cover}
-#soundBtn{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;border:2px solid var(--org);border-radius:999px;padding:13px 22px;font-size:16px;font-weight:800;min-height:50px;cursor:pointer;white-space:nowrap}
+#soundBtn{width:172px;position:absolute;left:50%;bottom:60px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;border:2px solid var(--org);border-radius:999px;padding:13px 22px;font-size:16px;font-weight:800;min-height:50px;cursor:pointer;white-space:nowrap}
 .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
 .chips span{background:#141417;border:1.5px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700}
 .motivos{display:grid;gap:24px}
@@ -132,13 +130,25 @@ summary{font-weight:800;cursor:pointer;font-size:15px}
 details p{color:var(--mut);margin-top:9px;font-size:14.5px;line-height:1.55}
 .sticky{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(0,0,0,.92);backdrop-filter:blur(8px);border-top:1.5px solid rgba(255,106,0,.6);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
 .sticky .btn{max-width:448px;margin:0 auto;padding:13px;font-size:16px;min-height:50px}
+.video-sec{padding-bottom:18px}
+.video-hint{text-align:center;color:var(--mut);font-size:14px;font-weight:700;margin:-6px 0 4px}
+.video-sec .video{margin-top:10px;max-width:300px}
+.video video{cursor:pointer}
+#expandBtn{width:138px;justify-content:center;position:absolute;right:10px;top:10px;background:rgba(0,0,0,.8);color:#fff;border:2px solid var(--org);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:800;min-height:44px;cursor:pointer;display:flex;align-items:center;gap:6px}
+#expandBtn .ic{width:18px;height:18px}
+#videoOverlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.96);display:none;align-items:center;justify-content:center;padding:16px}
+#videoOverlay.open{display:flex}
+#videoOverlay .ov-box{position:relative;width:min(100%,460px);max-height:100%}
+#videoOverlay video{width:100%;max-height:calc(100dvh - 32px);border-radius:18px;background:#000;aspect-ratio:9/16;object-fit:contain}
+#closeVideo{position:absolute;top:-6px;right:-6px;z-index:2;width:52px;height:52px;border-radius:50%;border:2px solid var(--org);background:rgba(0,0,0,.9);color:#fff;font-size:26px;font-weight:900;cursor:pointer;line-height:1}
+body.overlay-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <div class="poster">
 <header class="hero">
-  <img class="casal" src="assets/casal-hero.jpg" alt="Casal treinando em casa com o VinyFit" width="660" height="1456" fetchpriority="high">
+  <img class="casal" src="assets/casal-hero.jpg" alt="Casal treinando em casa com o VinyFit" width="840" height="1292" fetchpriority="high">
   <div class="hero-in">
     <img class="logo" src="assets/logo-vinyfit.webp" alt="VinyFit — Treino em casa" width="520" height="182">
     <h1>Seu treino.<br>Seu ritmo.<br><span class="o">Sua evolução.</span></h1>
@@ -152,8 +162,22 @@ details p{color:var(--mut);margin-top:9px;font-size:14.5px;line-height:1.55}
     <a class="btn btn-hero" href="#versoes"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#160a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 19.5h15"/></svg>COMEÇAR GRÁTIS</a>
     <p class="trustline">7 dias grátis • Sem cartão • Sem cobrança automática</p>
   </div>
-  <figure class="phone-hero"><img src="assets/captura-treino.jpg" alt="Tela real do VinyFit: treino guiado de agachamento" width="560" height="1067"></figure>
 </header>
+
+<section class="sec video-sec" aria-labelledby="video-t">
+  <h2 class="sec-t" id="video-t">Veja o VinyFit em ação</h2>
+  <p class="video-hint">Toque no vídeo para assistir em tela cheia, com som.</p>
+  <div class="video">
+    <video id="apresentacao" poster="assets/video-poster.jpg" preload="none" muted playsinline tabindex="0" role="button" aria-label="Vídeo de apresentação do VinyFit. Toque para assistir em tela cheia com som" title="Toque para assistir em tela cheia" aria-label="Vídeo de apresentação do VinyFit">
+      <source src="https://github.com/vinyfit/vinyfit-app/releases/download/vinyfit-light/entrada-v3.mp4" type="video/mp4">
+      <track kind="captions" src="assets/entrada-v3.pt-BR.vtt" srclang="pt-BR" label="Português" default>
+    </video>
+    <button id="soundBtn" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5v5h3.5L12 18.8V5.2L7.5 9.5Z"/><path d="M15.2 9.2a4.2 4.2 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>Ativar som</button>
+    <button id="expandBtn" type="button" aria-label="Assistir em tela cheia com som"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3.5H3.5V8M16 3.5h4.5V8M8 20.5H3.5V16M16 20.5h4.5V16"/></svg>Tela cheia</button>
+  </div>
+  <div class="chips"><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>7 dias grátis</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>Sem cartão</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>Sem cobrança automática</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>Sem equipamento</span></div>
+</section>
+
 
 <section class="sec" aria-labelledby="conheca">
   <h2 class="sec-t" id="conheca">Conheça o aplicativo</h2>
@@ -261,14 +285,6 @@ details p{color:var(--mut);margin-top:9px;font-size:14.5px;line-height:1.55}
     <p>Pagamento só pelo Pix dentro do app (processado pelo Mercado Pago), sem cartão e sem renovação automática. Arrependeu? Reembolso em até 7 dias corridos da compra, pelo Instagram @viny.fit.</p>
     <div class="plats"><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 10.5h10v7.2a1.8 1.8 0 0 1-1.8 1.8h-.7v-3h-5v3h-.7A1.8 1.8 0 0 1 7 17.7Z"/><path d="M7 10.5a5 5 0 0 1 10 0M8.6 4.2 10 6.3M15.4 4.2 14 6.3"/><circle cx="9.7" cy="8.2" r=".4" fill="#ff6a00"/><circle cx="14.3" cy="8.2" r=".4" fill="#ff6a00"/><path d="M4.8 11v5M19.2 11v5"/></svg>Compatível com Android</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.2 7.2c.2-2 1.5-3.6 3.5-4 .1 2-1.3 3.8-3.5 4Z"/><path d="M12 8.6c-.8-1-2-1.5-3.2-1.5C6 7.1 4 9.4 4.6 13c.5 3.2 2.5 7.3 4.6 7.3 1 0 1.4-.5 2.8-.5s1.7.5 2.7.5c2.1 0 4.1-4.1 4.7-7.3.6-3.6-1.5-5.9-4.2-5.9-1.2 0-2.4.5-3.2 1.5Z"/></svg>Também no iPhone</span></div>
   </div>
-  <div class="video">
-    <video id="apresentacao" poster="assets/video-poster.jpg" preload="none" muted playsinline controls aria-label="Vídeo de apresentação do VinyFit">
-      <source src="https://github.com/vinyfit/vinyfit-app/releases/download/vinyfit-light/entrada-v3.mp4" type="video/mp4">
-      <track kind="captions" src="assets/entrada-v3.pt-BR.vtt" srclang="pt-BR" label="Português" default>
-    </video>
-    <button id="soundBtn" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5v5h3.5L12 18.8V5.2L7.5 9.5Z"/><path d="M15.2 9.2a4.2 4.2 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>Ativar som</button>
-  </div>
-  <div class="chips"><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>7 dias grátis</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>Sem cartão</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>Sem cobrança automática</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>Sem equipamento</span></div>
 </section>
 <section aria-labelledby="motivos">
   <h2 id="motivos">Feito para caber na sua rotina</h2>
@@ -334,26 +350,51 @@ details p{color:var(--mut);margin-top:9px;font-size:14.5px;line-height:1.55}
 </section>
 </main>
 </div>
+<div id="videoOverlay" role="dialog" aria-modal="true" aria-label="Vídeo de apresentação do VinyFit em tela cheia"><div class="ov-box"><button id="closeVideo" type="button" aria-label="Fechar vídeo">×</button><div id="ovSlot"></div></div></div>
 <nav class="sticky" aria-label="Começar grátis"><a class="btn" href="#versoes">Começar grátis — 7 dias</a></nav>
 <script>
 (function(){
-  var v=document.getElementById('apresentacao'), b=document.getElementById('soundBtn');
-  if(!v||!b) return;
+  var v=document.getElementById('apresentacao'), b=document.getElementById('soundBtn'),
+      ex=document.getElementById('expandBtn'), ov=document.getElementById('videoOverlay'),
+      slot=document.getElementById('ovSlot'), closeBtn=document.getElementById('closeVideo');
+  if(!v||!b||!ov||!slot||!closeBtn) return;
+  var home=v.parentNode, homeNext=v.nextSibling, overlayOpen=false, lastFocus=null;
   var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var saveData=navigator.connection&&navigator.connection.saveData;
   var userPaused=false, ended=false;
-  function showBtn(){ b.style.display=v.muted?'':'none'; }
+  function showBtn(){ b.style.display=(!overlayOpen&&v.muted)?'':'none'; if(ex) ex.style.display=overlayOpen?'none':''; }
   if(v.textTracks&&v.textTracks[0]) v.textTracks[0].mode='showing';
-  b.addEventListener('click',function(){ v.muted=false; v.play(); showBtn(); });
+  function openOverlay(){
+    if(overlayOpen) return; overlayOpen=true; lastFocus=document.activeElement;
+    slot.appendChild(v); ov.classList.add('open'); document.body.classList.add('overlay-open');
+    v.controls=true; v.muted=false; ended=false; userPaused=false;
+    var p=v.play(); if(p&&p.catch)p.catch(function(){});
+    showBtn(); closeBtn.focus();
+  }
+  function closeOverlay(){
+    if(!overlayOpen) return; overlayOpen=false;
+    v.pause(); v.controls=false; v.muted=true;
+    home.insertBefore(v,homeNext);
+    ov.classList.remove('open'); document.body.classList.remove('overlay-open');
+    showBtn(); if(lastFocus&&lastFocus.focus) lastFocus.focus();
+  }
+  b.addEventListener('click',function(e){ e.stopPropagation(); v.muted=false; v.play(); showBtn(); });
+  if(ex) ex.addEventListener('click',function(e){ e.stopPropagation(); openOverlay(); });
+  v.addEventListener('click',function(){ if(!overlayOpen) openOverlay(); });
+  v.addEventListener('keydown',function(e){ if(!overlayOpen&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); openOverlay(); } });
+  closeBtn.addEventListener('click',closeOverlay);
+  ov.addEventListener('click',function(e){ if(e.target===ov) closeOverlay(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeOverlay(); });
   v.addEventListener('volumechange',showBtn);
-  v.addEventListener('pause',function(){ if(!ended && v.currentTime>0 && !v.ended) userPaused=true; });
+  v.addEventListener('pause',function(){ if(!overlayOpen&&!ended&&v.currentTime>0&&!v.ended) userPaused=true; });
   v.addEventListener('play',function(){ userPaused=false; });
   v.addEventListener('ended',function(){ ended=true; });
   showBtn();
   if(reduced||saveData||!('IntersectionObserver' in window)) return;
-  var near=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting && v.preload==='none'){ v.preload='metadata'; v.load(); } }); },{rootMargin:'800px'});
+  var near=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting&&v.preload==='none'){ v.preload='metadata'; v.load(); } }); },{rootMargin:'800px'});
   near.observe(v);
   var io=new IntersectionObserver(function(es){ es.forEach(function(e){
+    if(overlayOpen) return;
     if(e.intersectionRatio>=0.5){ if(!ended&&!userPaused){ v.muted=true; var p=v.play(); if(p&&p.catch)p.catch(function(){}); showBtn(); } }
     else if(e.intersectionRatio<0.25){ if(!v.paused){ userPaused=false; v.pause(); } }
   }); },{threshold:[0,0.25,0.5]});
