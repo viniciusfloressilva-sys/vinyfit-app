@@ -25,7 +25,19 @@ a{color:var(--org2)}
 .lead{font-size:16.5px;font-weight:600;max-width:215px;text-shadow:0 2px 10px #000}
 .feats{list-style:none;margin:18px 0 20px;display:grid;gap:11px;font-size:15.5px;font-weight:700;text-shadow:0 2px 8px #000}
 .feats li{display:flex;gap:10px;align-items:center}
-.emic{font-size:24px;flex:0 0 30px;text-align:center;line-height:1}.emic.big{font-size:34px;display:block;margin:0 auto 8px}
+.emic{flex:0 0 30px;display:grid;place-items:center;line-height:1}
+.ic{width:27px;height:27px;flex:none}
+.ic.big{width:40px;height:40px;display:block;margin:0 auto 8px}
+.btn .ic{width:23px;height:23px;stroke:currentColor;color:currentColor;stroke-width:2.4}
+.band .ic{width:36px;height:36px;stroke:#160a00;color:#160a00;vertical-align:-9px;margin-right:8px;stroke-width:2.1}
+.plat .ic{width:36px;height:36px;display:block;margin:0 auto 3px}
+.plats .ic{width:24px;height:24px;vertical-align:-6px;margin-right:5px}
+.guide>div{display:flex;gap:13px;align-items:flex-start}
+.guide .e{flex:0 0 36px;display:grid;place-items:center;padding-top:1px}
+.guide .e .ic{width:32px;height:32px}
+.chips .ic{width:16px;height:16px;vertical-align:-3px;margin-right:5px;stroke-width:2.6}
+#soundBtn .ic{width:22px;height:22px;vertical-align:-5px;margin-right:7px;stroke:#fff;color:#fff}
+.arrow .ic{width:26px;height:26px}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,#ffa02e,var(--org));color:#160a00;font-weight:900;text-decoration:none;border-radius:999px;text-align:center;box-shadow:0 8px 26px rgba(255,106,0,.45)}
 .btn-hero{width:252px;max-width:100%;font-size:19px;padding:15px 8px}
 .trustline{font-size:13px;font-weight:700;margin-top:10px;text-shadow:0 2px 8px #000}
@@ -37,7 +49,7 @@ a{color:var(--org2)}
 .sec-t::after{background:linear-gradient(90deg,var(--org),transparent)}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tile{background:linear-gradient(180deg,#1c1c20,#101013);border:1.5px solid var(--line);border-radius:16px;padding:14px 5px 12px;text-align:center;font-weight:700;font-size:12.5px;line-height:1.25}
-.tile svg{width:38px;height:38px;margin:0 auto 8px;stroke:var(--org);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tile svg{width:38px;height:38px;margin:0 auto 8px}
 .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
 .shot{text-align:center}
 .shot .ph{border:2.5px solid #333;border-radius:22px;padding:4px;background:#000}
@@ -54,7 +66,7 @@ a{color:var(--org2)}
 .eq{text-align:center;color:var(--org2);font-size:12.5px;font-weight:800;margin:3px 0 13px}
 .plan ul{list-style:none;display:grid;gap:8px;font-size:13.5px;font-weight:600}
 .plan li{display:flex;gap:7px;align-items:flex-start;line-height:1.25}
-.plan li::before{content:"✓";flex:0 0 19px;width:19px;height:19px;border-radius:50%;background:var(--org);color:#160a00;font-weight:900;display:grid;place-items:center;font-size:11.5px}
+.plan li::before{content:"";flex:0 0 19px;width:19px;height:19px;border-radius:50%;background:var(--org) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23160a00' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 12.5 5 5L19.5 7'/%3E%3C/svg%3E") center/11px 11px no-repeat;margin-top:1px}
 .ideal{text-align:center;color:var(--org2);font-style:italic;font-weight:800;font-size:13px;margin:13px 0}
 .plan .btn{font-size:14.5px;padding:13px 6px;min-height:48px}
 .others{margin-top:14px;background:#141417;border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;font-size:13.5px}
@@ -69,7 +81,7 @@ a{color:var(--org2)}
 .note{color:var(--mut);font-size:13px;text-align:center;margin-top:14px;line-height:1.45}
 .steps{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:start;gap:4px;text-align:center}
 .step .n{width:30px;height:30px;margin:0 auto 7px;border-radius:50%;background:var(--org);color:#160a00;font-weight:900;display:grid;place-items:center;font-size:16px}
-.step svg{width:36px;height:36px;margin:0 auto 7px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.step svg{margin:0 auto 7px}
 .step h3{font-size:14px;line-height:1.3}
 .arrow{color:var(--org);font-size:26px;font-weight:900;padding-top:52px}
 .safe{margin:18px 14px 0;border-top:2px solid rgba(255,106,0,.55);border-bottom:2px solid rgba(255,106,0,.55);padding:14px 2px;display:grid;grid-template-columns:1.35fr .8fr .8fr;gap:10px;align-items:center}
@@ -77,7 +89,7 @@ a{color:var(--org2)}
 .safe h3{font-size:16.5px}
 .safe p{font-size:11.5px;color:var(--mut);line-height:1.35}
 .plat{text-align:center;font-size:12px;font-weight:800;line-height:1.3;border-left:1px solid var(--line);padding-left:8px}
-.plat .em{font-size:30px;display:block;line-height:1.15}
+
 .band{margin:16px 14px 0;background:linear-gradient(180deg,#ffa02e,var(--org));color:#160a00;border-radius:999px;padding:16px 12px;text-align:center;box-shadow:0 10px 30px rgba(255,106,0,.4)}
 .band .big{font-size:34px;font-weight:900;line-height:1.05}
 .band p{font-weight:800;font-size:14.5px}
@@ -132,12 +144,12 @@ details p{color:var(--mut);margin-top:9px;font-size:14.5px;line-height:1.55}
     <h1>Seu treino.<br>Seu ritmo.<br><span class="o">Sua evolução.</span></h1>
     <p class="lead">Treine em casa, sem academia e sem precisar comprar equipamentos.</p>
     <ul class="feats">
-      <li><span class="emic">🏠</span>Treinos guiados</li>
-      <li><span class="emic">📈</span>Acompanhe sua evolução</li>
-      <li><span class="emic">🏆</span>Desafios e metas</li>
-      <li><span class="emic">❤️</span>Mais saúde e bem-estar</li>
+      <li><span class="emic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 10.8 12 3.5l8.5 7.3"/><path d="M5.5 9.5V20.5h13V9.5"/><path d="M9.8 20.5v-5.2h4.4v5.2"/></svg></span>Treinos guiados</li>
+      <li><span class="emic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4v16h16"/><path d="m6.5 15.5 4-4.2 3 2.6 4.5-5.4"/><path d="M14.8 8.3h3.4v3.4"/></svg></span>Acompanhe sua evolução</li>
+      <li><span class="emic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.5 4h9v4.8a4.5 4.5 0 0 1-9 0Z"/><path d="M7.5 5.5H4.8a2.9 2.9 0 0 0 3 4.2M16.5 5.5h2.7a2.9 2.9 0 0 1-3 4.2"/><path d="M12 13.3v3.2M8.8 20.5h6.4M10 16.5h4l.7 4H9.3Z"/></svg></span>Desafios e metas</li>
+      <li><span class="emic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20.3C6.4 16.6 3.5 13.4 3.5 9.9A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.9c0 3.5-2.9 6.7-8.5 10.4Z"/><path d="M6.5 12h3l1.4-2.6 2 4.4 1.4-1.8h3.2"/></svg></span>Mais saúde e bem-estar</li>
     </ul>
-    <a class="btn btn-hero" href="#versoes">⬇ COMEÇAR GRÁTIS</a>
+    <a class="btn btn-hero" href="#versoes"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#160a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 19.5h15"/></svg>COMEÇAR GRÁTIS</a>
     <p class="trustline">7 dias grátis • Sem cartão • Sem cobrança automática</p>
   </div>
   <figure class="phone-hero"><img src="assets/captura-treino.jpg" alt="Tela real do VinyFit: treino guiado de agachamento" width="560" height="1067"></figure>
@@ -146,10 +158,10 @@ details p{color:var(--mut);margin-top:9px;font-size:14.5px;line-height:1.55}
 <section class="sec" aria-labelledby="conheca">
   <h2 class="sec-t" id="conheca">Conheça o aplicativo</h2>
   <div class="tiles">
-    <div class="tile"><span class="emic big">📺</span>Exercícios animados</div>
-    <div class="tile"><span class="emic big">📅</span>Planos para iniciantes e avançados</div>
-    <div class="tile"><span class="emic big">📈</span>Acompanhe seu peso e medidas</div>
-    <div class="tile"><span class="emic big">🏆</span>Desafios semanais e conquistas</div>
+    <div class="tile"><svg class="ic big" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="m10.2 9.3 5 2.7-5 2.7Z" fill="#ff6a00" stroke="none"/></svg>Exercícios animados</div>
+    <div class="tile"><svg class="ic big" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m8.8 15.2 2.2 2.2 4.2-4.4"/></svg>Planos para iniciantes e avançados</div>
+    <div class="tile"><svg class="ic big" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4v16h16"/><path d="m6.5 15.5 4-4.2 3 2.6 4.5-5.4"/><path d="M14.8 8.3h3.4v3.4"/></svg>Acompanhe seu peso e medidas</div>
+    <div class="tile"><svg class="ic big" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.5 4h9v4.8a4.5 4.5 0 0 1-9 0Z"/><path d="M7.5 5.5H4.8a2.9 2.9 0 0 0 3 4.2M16.5 5.5h2.7a2.9 2.9 0 0 1-3 4.2"/><path d="M12 13.3v3.2M8.8 20.5h6.4M10 16.5h4l.7 4H9.3Z"/></svg>Desafios semanais e conquistas</div>
   </div>
   <div class="shots">
     <div class="shot"><figure class="ph"><img src="assets/captura-treino.jpg" alt="Treino guiado de agachamento livre no VinyFit" loading="lazy"></figure><h3>Treino guiado</h3><p>Contagem por voz e meta da série.</p></div>
@@ -197,26 +209,26 @@ details p{color:var(--mut);margin-top:9px;font-size:14.5px;line-height:1.55}
 <section class="sec" aria-labelledby="como">
   <h2 class="sec-t" id="como">Como funciona?</h2>
   <div class="steps">
-    <div class="step"><div class="n">1</div><span class="emic big">⬇️</span><h3>Baixe o app no seu celular</h3></div>
-    <div class="arrow">›</div>
-    <div class="step"><div class="n">2</div><span class="emic big">✉️</span><h3>Confirme seu e-mail</h3></div>
-    <div class="arrow">›</div>
-    <div class="step"><div class="n">3</div><span class="emic big">🏋️</span><h3>Comece a treinar e evoluir!</h3></div>
+    <div class="step"><div class="n">1</div><svg class="ic big" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 19.5h15"/></svg><h3>Baixe o app no seu celular</h3></div>
+    <div class="arrow" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8.5 4.5 7 7.5-7 7.5"/></svg></div>
+    <div class="step"><div class="n">2</div><svg class="ic big" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7.5 8 6 8-6"/></svg><h3>Confirme seu e-mail</h3></div>
+    <div class="arrow" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8.5 4.5 7 7.5-7 7.5"/></svg></div>
+    <div class="step"><div class="n">3</div><svg class="ic big" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.8 6.8v10.4M3.8 9v6M17.2 6.8v10.4M20.2 9v6M6.8 12h10.4"/></svg><h3>Comece a treinar e evoluir!</h3></div>
   </div>
 </section>
 
 <div class="safe">
   <div><svg class="shield" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6Z"/><path d="m9 12 2 2 4-4"/></svg>
   <h3>Seguro e Confiável</h3><p>Seus treinos ficam no seu aparelho, sem rastreador de publicidade.</p></div>
-  <div class="plat"><span class="em">🤖</span>Compatível com Android</div>
-  <div class="plat"><span class="em">🍎</span>Também no iPhone</div>
+  <div class="plat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 10.5h10v7.2a1.8 1.8 0 0 1-1.8 1.8h-.7v-3h-5v3h-.7A1.8 1.8 0 0 1 7 17.7Z"/><path d="M7 10.5a5 5 0 0 1 10 0M8.6 4.2 10 6.3M15.4 4.2 14 6.3"/><circle cx="9.7" cy="8.2" r=".4" fill="#ff6a00"/><circle cx="14.3" cy="8.2" r=".4" fill="#ff6a00"/><path d="M4.8 11v5M19.2 11v5"/></svg>Compatível com Android</div>
+  <div class="plat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.2 7.2c.2-2 1.5-3.6 3.5-4 .1 2-1.3 3.8-3.5 4Z"/><path d="M12 8.6c-.8-1-2-1.5-3.2-1.5C6 7.1 4 9.4 4.6 13c.5 3.2 2.5 7.3 4.6 7.3 1 0 1.4-.5 2.8-.5s1.7.5 2.7.5c2.1 0 4.1-4.1 4.7-7.3.6-3.6-1.5-5.9-4.2-5.9-1.2 0-2.4.5-3.2 1.5Z"/></svg>Também no iPhone</div>
 </div>
 
-<div class="band"><p class="big">📅 7 DIAS GRÁTIS</p><p>Experimente sem compromisso!</p></div>
+<div class="band"><p class="big"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#160a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m8.8 15.2 2.2 2.2 4.2-4.4"/></svg>7 DIAS GRÁTIS</p><p>Experimente sem compromisso!</p></div>
 
 <footer>
   <img class="logo" src="assets/logo-vinyfit.webp" alt="VinyFit — Treino em casa" width="520" height="182" loading="lazy">
-  <a class="btn" href="#versoes">⬇ BAIXAR AGORA</a>
+  <a class="btn" href="#versoes"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#160a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 19.5h15"/></svg>BAIXAR AGORA</a>
   <p class="slogan">Sua melhor versão <span class="o">começa hoje!</span></p>
   <small>Feito pelo Viny (<a href="https://www.instagram.com/viny.fit/">@viny.fit</a>), pessoa física, vendido direto sem loja no meio.<br>Termos de Uso v5 · Política de Privacidade v2 — 1 de janeiro de 2027 (texto completo no app, em Perfil)</small>
 </footer>
@@ -225,9 +237,9 @@ details p{color:var(--mut);margin-top:9px;font-size:14.5px;line-height:1.55}
   <h2 id="qual">Qual é para você?</h2>
   <p class="sub">Escolha rápida, sem letra miúda. Os 7 dias grátis valem nas duas versões.</p>
   <div class="guide">
-    <div><span class="e">📱</span><p><b>Android, sem equipamento ou celular com pouco espaço → Light.</b><small>Leve (4,8 MB), mais barata, treino em casa completo.</small></p></div>
-    <div><span class="e">🏋️</span><p><b>Tem halteres ou treina em academia → Completa.</b><small>Os 3 modos e o catálogo inteiro (58,1 MB).</small></p></div>
-    <div><span class="e">🍎</span><p><b>iPhone → Completa no navegador.</b><small>Sem instalar nada; a Light é só para Android. No iPhone, precisa de internet para abrir o app.</small></p></div>
+    <div><span class="e"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.8 5.2h2.4M11 18.2h2"/></svg></span><p><b>Android, sem equipamento ou celular com pouco espaço → Light.</b><small>Leve (4,8 MB), mais barata, treino em casa completo.</small></p></div>
+    <div><span class="e"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.8 6.8v10.4M3.8 9v6M17.2 6.8v10.4M20.2 9v6M6.8 12h10.4"/></svg></span><p><b>Tem halteres ou treina em academia → Completa.</b><small>Os 3 modos e o catálogo inteiro (58,1 MB).</small></p></div>
+    <div><span class="e"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.2 7.2c.2-2 1.5-3.6 3.5-4 .1 2-1.3 3.8-3.5 4Z"/><path d="M12 8.6c-.8-1-2-1.5-3.2-1.5C6 7.1 4 9.4 4.6 13c.5 3.2 2.5 7.3 4.6 7.3 1 0 1.4-.5 2.8-.5s1.7.5 2.7.5c2.1 0 4.1-4.1 4.7-7.3.6-3.6-1.5-5.9-4.2-5.9-1.2 0-2.4.5-3.2 1.5Z"/></svg></span><p><b>iPhone → Completa no navegador.</b><small>Sem instalar nada; a Light é só para Android. No iPhone, precisa de internet para abrir o app.</small></p></div>
   </div>
   <p class="note">Feito pelo Viny (<a href="https://www.instagram.com/viny.fit/">@viny.fit</a>), pessoa física, vendido direto sem loja no meio. <a href="#seguro">É seguro baixar fora da Play Store?</a> · Reembolso em até 7 dias da compra.</p>
 </section>
@@ -247,16 +259,16 @@ details p{color:var(--mut);margin-top:9px;font-size:14.5px;line-height:1.55}
     <p>O VinyFit é oferecido direto pelo criador, pessoa física (Viny, <a href="https://www.instagram.com/viny.fit/">@viny.fit</a>), sem intermediário de loja — é assim que o preço fica baixo. O arquivo oficial é só o deste link, o mesmo da bio do Instagram. Não baixe o VinyFit de outros sites.</p>
     <p>Ao instalar fora da loja, o Android pode pedir para permitir instalar desta fonte e mostrar a verificação do Play Protect — é o comportamento padrão para qualquer app direto. Confira sempre o nome VinyFit ou VinyFit Light antes de instalar.</p>
     <p>Pagamento só pelo Pix dentro do app (processado pelo Mercado Pago), sem cartão e sem renovação automática. Arrependeu? Reembolso em até 7 dias corridos da compra, pelo Instagram @viny.fit.</p>
-    <div class="plats"><span>🤖 Compatível com Android</span><span>🍎 Também no iPhone</span></div>
+    <div class="plats"><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 10.5h10v7.2a1.8 1.8 0 0 1-1.8 1.8h-.7v-3h-5v3h-.7A1.8 1.8 0 0 1 7 17.7Z"/><path d="M7 10.5a5 5 0 0 1 10 0M8.6 4.2 10 6.3M15.4 4.2 14 6.3"/><circle cx="9.7" cy="8.2" r=".4" fill="#ff6a00"/><circle cx="14.3" cy="8.2" r=".4" fill="#ff6a00"/><path d="M4.8 11v5M19.2 11v5"/></svg>Compatível com Android</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.2 7.2c.2-2 1.5-3.6 3.5-4 .1 2-1.3 3.8-3.5 4Z"/><path d="M12 8.6c-.8-1-2-1.5-3.2-1.5C6 7.1 4 9.4 4.6 13c.5 3.2 2.5 7.3 4.6 7.3 1 0 1.4-.5 2.8-.5s1.7.5 2.7.5c2.1 0 4.1-4.1 4.7-7.3.6-3.6-1.5-5.9-4.2-5.9-1.2 0-2.4.5-3.2 1.5Z"/></svg>Também no iPhone</span></div>
   </div>
   <div class="video">
     <video id="apresentacao" poster="assets/video-poster.jpg" preload="none" muted playsinline controls aria-label="Vídeo de apresentação do VinyFit">
       <source src="https://github.com/vinyfit/vinyfit-app/releases/download/vinyfit-light/entrada-v3.mp4" type="video/mp4">
       <track kind="captions" src="assets/entrada-v3.pt-BR.vtt" srclang="pt-BR" label="Português" default>
     </video>
-    <button id="soundBtn" type="button">🔊 Ativar som</button>
+    <button id="soundBtn" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5v5h3.5L12 18.8V5.2L7.5 9.5Z"/><path d="M15.2 9.2a4.2 4.2 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>Ativar som</button>
   </div>
-  <div class="chips"><span>✓ 7 dias grátis</span><span>✓ Sem cartão</span><span>✓ Sem cobrança automática</span><span>✓ Sem equipamento</span></div>
+  <div class="chips"><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>7 dias grátis</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>Sem cartão</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>Sem cobrança automática</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>Sem equipamento</span></div>
 </section>
 <section aria-labelledby="motivos">
   <h2 id="motivos">Feito para caber na sua rotina</h2>
