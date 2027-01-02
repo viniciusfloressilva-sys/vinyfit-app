@@ -134,14 +134,6 @@ details p{color:var(--mut);margin-top:9px;font-size:14.5px;line-height:1.55}
 .video-hint{text-align:center;color:var(--mut);font-size:14px;font-weight:700;margin:-6px 0 4px}
 .video-sec .video{margin-top:10px;max-width:300px}
 .video video{cursor:pointer}
-#expandBtn{width:138px;justify-content:center;position:absolute;right:10px;top:10px;background:rgba(0,0,0,.8);color:#fff;border:2px solid var(--org);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:800;min-height:44px;cursor:pointer;display:flex;align-items:center;gap:6px}
-#expandBtn .ic{width:18px;height:18px}
-#videoOverlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.96);display:none;align-items:center;justify-content:center;padding:16px}
-#videoOverlay.open{display:flex}
-#videoOverlay .ov-box{position:relative;width:min(100%,460px);max-height:100%}
-#videoOverlay video{width:100%;max-height:calc(100dvh - 32px);border-radius:18px;background:#000;aspect-ratio:9/16;object-fit:contain}
-#closeVideo{position:absolute;top:-6px;right:-6px;z-index:2;width:52px;height:52px;border-radius:50%;border:2px solid var(--org);background:rgba(0,0,0,.9);color:#fff;font-size:26px;font-weight:900;cursor:pointer;line-height:1}
-body.overlay-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 #playBtn{position:absolute;inset:0;width:100%;background:rgba(0,0,0,.18);border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font-weight:900;font-size:17px;border-radius:22px}
 #playBtn .circ{width:92px;height:92px;border-radius:50%;background:var(--org);display:flex;align-items:center;justify-content:center;box-shadow:0 14px 36px rgba(0,0,0,.6)}
@@ -168,13 +160,13 @@ body.overlay-open{overflow:hidden}
 
 <section class="sec video-sec" aria-labelledby="video-t">
   <h2 class="sec-t" id="video-t">Veja o VinyFit em ação</h2>
-  <p class="video-hint">Toque no play para assistir com som, em tela cheia.</p>
+  <p class="video-hint">Toque no play para assistir com som.</p>
   <div class="video">
-    <video id="apresentacao" poster="assets/video-poster.jpg" preload="none" playsinline tabindex="0" role="button" aria-label="Vídeo de apresentação do VinyFit. Toque para assistir em tela cheia com som" title="Toque para assistir em tela cheia" aria-label="Vídeo de apresentação do VinyFit">
+    <video id="apresentacao" poster="assets/video-poster.jpg" preload="none" playsinline tabindex="0" role="button" aria-label="Vídeo de apresentação do VinyFit" title="Toque no play para assistir com som">
       <source src="https://github.com/vinyfit/vinyfit-app/releases/download/vinyfit-light/entrada-v3.mp4" type="video/mp4">
       <track kind="captions" src="assets/entrada-v3.pt-BR.vtt" srclang="pt-BR" label="Português" default>
     </video>
-    <button id="playBtn" type="button" aria-label="Assistir ao vídeo de apresentação com som, em tela cheia"><span class="circ"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7Z" fill="#160a00"/></svg></span>Assistir com som</button>
+    <button id="playBtn" type="button" aria-label="Assistir ao vídeo de apresentação com som, aqui na página"><span class="circ"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7Z" fill="#160a00"/></svg></span>Assistir com som</button>
   </div>
   <div class="chips"><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>7 dias grátis</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>Sem cartão</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>Sem cobrança automática</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>Sem equipamento</span></div>
 </section>
@@ -351,35 +343,20 @@ body.overlay-open{overflow:hidden}
 </section>
 </main>
 </div>
-<div id="videoOverlay" role="dialog" aria-modal="true" aria-label="Vídeo de apresentação do VinyFit em tela cheia"><div class="ov-box"><button id="closeVideo" type="button" aria-label="Fechar vídeo">×</button><div id="ovSlot"></div></div></div>
 <nav class="sticky" aria-label="Começar grátis"><a class="btn" href="#versoes">Começar grátis — 7 dias</a></nav>
 <script>
 (function(){
-  var v=document.getElementById('apresentacao'), play=document.getElementById('playBtn'),
-      ov=document.getElementById('videoOverlay'), slot=document.getElementById('ovSlot'),
-      closeBtn=document.getElementById('closeVideo');
-  if(!v||!play||!ov||!slot||!closeBtn) return;
-  var home=v.parentNode, homeNext=v.nextSibling, overlayOpen=false, lastFocus=null;
+  var v=document.getElementById('apresentacao'), play=document.getElementById('playBtn');
+  if(!v||!play) return;
   if(v.textTracks&&v.textTracks[0]) v.textTracks[0].mode='showing';
-  function openOverlay(){
-    if(overlayOpen) return; overlayOpen=true; lastFocus=document.activeElement;
-    slot.appendChild(v); ov.classList.add('open'); document.body.classList.add('overlay-open');
+  // Toca ali mesmo na página, com som e controles. Sem tela cheia,
+  // sem overlay e sem pausar ao rolar: continua tocando fora da tela.
+  play.addEventListener('click',function(){
+    play.style.display='none';
     v.controls=true; v.muted=false; v.volume=1;
     var p=v.play(); if(p&&p.catch)p.catch(function(){});
-    closeBtn.focus();
-  }
-  function closeOverlay(){
-    if(!overlayOpen) return; overlayOpen=false;
-    v.pause(); v.controls=false;
-    home.insertBefore(v,homeNext);
-    ov.classList.remove('open'); document.body.classList.remove('overlay-open');
-    if(lastFocus&&lastFocus.focus) lastFocus.focus();
-  }
-  play.addEventListener('click',openOverlay);
-  v.addEventListener('click',function(){ if(!overlayOpen) openOverlay(); });
-  closeBtn.addEventListener('click',closeOverlay);
-  ov.addEventListener('click',function(e){ if(e.target===ov) closeOverlay(); });
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeOverlay(); });
+  });
+  v.addEventListener('ended',function(){ v.controls=false; play.style.display=''; });
 })();
 </script>
 </body>
