@@ -143,6 +143,8 @@ details p{color:var(--mut);margin-top:9px;font-size:14.5px;line-height:1.55}
 #closeVideo{position:absolute;top:-6px;right:-6px;z-index:2;width:52px;height:52px;border-radius:50%;border:2px solid var(--org);background:rgba(0,0,0,.9);color:#fff;font-size:26px;font-weight:900;cursor:pointer;line-height:1}
 body.overlay-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+#playBtn{position:absolute;inset:0;width:100%;background:rgba(0,0,0,.18);border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font-weight:900;font-size:17px;border-radius:22px}
+#playBtn .circ{width:92px;height:92px;border-radius:50%;background:var(--org);display:flex;align-items:center;justify-content:center;box-shadow:0 14px 36px rgba(0,0,0,.6)}
 </style>
 </head>
 <body>
@@ -166,14 +168,13 @@ body.overlay-open{overflow:hidden}
 
 <section class="sec video-sec" aria-labelledby="video-t">
   <h2 class="sec-t" id="video-t">Veja o VinyFit em ação</h2>
-  <p class="video-hint">Toque no vídeo para assistir em tela cheia, com som.</p>
+  <p class="video-hint">Toque no play para assistir com som, em tela cheia.</p>
   <div class="video">
-    <video id="apresentacao" poster="assets/video-poster.jpg" preload="none" muted playsinline tabindex="0" role="button" aria-label="Vídeo de apresentação do VinyFit. Toque para assistir em tela cheia com som" title="Toque para assistir em tela cheia" aria-label="Vídeo de apresentação do VinyFit">
+    <video id="apresentacao" poster="assets/video-poster.jpg" preload="none" playsinline tabindex="0" role="button" aria-label="Vídeo de apresentação do VinyFit. Toque para assistir em tela cheia com som" title="Toque para assistir em tela cheia" aria-label="Vídeo de apresentação do VinyFit">
       <source src="https://github.com/vinyfit/vinyfit-app/releases/download/vinyfit-light/entrada-v3.mp4" type="video/mp4">
       <track kind="captions" src="assets/entrada-v3.pt-BR.vtt" srclang="pt-BR" label="Português" default>
     </video>
-    <button id="soundBtn" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5v5h3.5L12 18.8V5.2L7.5 9.5Z"/><path d="M15.2 9.2a4.2 4.2 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>Ativar som</button>
-    <button id="expandBtn" type="button" aria-label="Assistir em tela cheia com som"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3.5H3.5V8M16 3.5h4.5V8M8 20.5H3.5V16M16 20.5h4.5V16"/></svg>Tela cheia</button>
+    <button id="playBtn" type="button" aria-label="Assistir ao vídeo de apresentação com som, em tela cheia"><span class="circ"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7Z" fill="#160a00"/></svg></span>Assistir com som</button>
   </div>
   <div class="chips"><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>7 dias grátis</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>Sem cartão</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>Sem cobrança automática</span><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4.5 12.5 5 5L19.5 7"/></svg>Sem equipamento</span></div>
 </section>
@@ -354,51 +355,31 @@ body.overlay-open{overflow:hidden}
 <nav class="sticky" aria-label="Começar grátis"><a class="btn" href="#versoes">Começar grátis — 7 dias</a></nav>
 <script>
 (function(){
-  var v=document.getElementById('apresentacao'), b=document.getElementById('soundBtn'),
-      ex=document.getElementById('expandBtn'), ov=document.getElementById('videoOverlay'),
-      slot=document.getElementById('ovSlot'), closeBtn=document.getElementById('closeVideo');
-  if(!v||!b||!ov||!slot||!closeBtn) return;
+  var v=document.getElementById('apresentacao'), play=document.getElementById('playBtn'),
+      ov=document.getElementById('videoOverlay'), slot=document.getElementById('ovSlot'),
+      closeBtn=document.getElementById('closeVideo');
+  if(!v||!play||!ov||!slot||!closeBtn) return;
   var home=v.parentNode, homeNext=v.nextSibling, overlayOpen=false, lastFocus=null;
-  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var saveData=navigator.connection&&navigator.connection.saveData;
-  var userPaused=false, ended=false;
-  function showBtn(){ b.style.display=(!overlayOpen&&v.muted)?'':'none'; if(ex) ex.style.display=overlayOpen?'none':''; }
   if(v.textTracks&&v.textTracks[0]) v.textTracks[0].mode='showing';
   function openOverlay(){
     if(overlayOpen) return; overlayOpen=true; lastFocus=document.activeElement;
     slot.appendChild(v); ov.classList.add('open'); document.body.classList.add('overlay-open');
-    v.controls=true; v.muted=false; ended=false; userPaused=false;
+    v.controls=true; v.muted=false; v.volume=1;
     var p=v.play(); if(p&&p.catch)p.catch(function(){});
-    showBtn(); closeBtn.focus();
+    closeBtn.focus();
   }
   function closeOverlay(){
     if(!overlayOpen) return; overlayOpen=false;
-    v.pause(); v.controls=false; v.muted=true;
+    v.pause(); v.controls=false;
     home.insertBefore(v,homeNext);
     ov.classList.remove('open'); document.body.classList.remove('overlay-open');
-    showBtn(); if(lastFocus&&lastFocus.focus) lastFocus.focus();
+    if(lastFocus&&lastFocus.focus) lastFocus.focus();
   }
-  b.addEventListener('click',function(e){ e.stopPropagation(); v.muted=false; v.play(); showBtn(); });
-  if(ex) ex.addEventListener('click',function(e){ e.stopPropagation(); openOverlay(); });
+  play.addEventListener('click',openOverlay);
   v.addEventListener('click',function(){ if(!overlayOpen) openOverlay(); });
-  v.addEventListener('keydown',function(e){ if(!overlayOpen&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); openOverlay(); } });
   closeBtn.addEventListener('click',closeOverlay);
   ov.addEventListener('click',function(e){ if(e.target===ov) closeOverlay(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeOverlay(); });
-  v.addEventListener('volumechange',showBtn);
-  v.addEventListener('pause',function(){ if(!overlayOpen&&!ended&&v.currentTime>0&&!v.ended) userPaused=true; });
-  v.addEventListener('play',function(){ userPaused=false; });
-  v.addEventListener('ended',function(){ ended=true; });
-  showBtn();
-  if(reduced||saveData||!('IntersectionObserver' in window)) return;
-  var near=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting&&v.preload==='none'){ v.preload='metadata'; v.load(); } }); },{rootMargin:'800px'});
-  near.observe(v);
-  var io=new IntersectionObserver(function(es){ es.forEach(function(e){
-    if(overlayOpen) return;
-    if(e.intersectionRatio>=0.5){ if(!ended&&!userPaused){ v.muted=true; var p=v.play(); if(p&&p.catch)p.catch(function(){}); showBtn(); } }
-    else if(e.intersectionRatio<0.25){ if(!v.paused){ userPaused=false; v.pause(); } }
-  }); },{threshold:[0,0.25,0.5]});
-  io.observe(v);
 })();
 </script>
 </body>
