@@ -486,6 +486,22 @@ textarea.pixcode{font-size:.78rem;min-height:74px}
   box-shadow:0 14px 34px rgba(160,70,10,.22)}
 .actsticky .btn{min-height:58px;font-size:1.05rem;border-radius:16px}
 .actsticky p{text-align:center;color:var(--mut);font-size:.8rem;margin-top:8px}
+/* ===== ativacao simplificada (teste 2027-01-01): pergunta + 3 caminhos ===== */
+.actq{font-size:1.15rem;margin:4px 2px 12px}
+.actchoice{display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:16px;margin:0 0 12px;min-height:76px;color:var(--ink);font:inherit;cursor:pointer}
+.actchoice b{font-size:1.05rem;display:block}
+.actchoice small{color:var(--mut);font-size:.86rem;line-height:1.4;display:block;margin-top:3px}
+.actchoice-ic{font-size:1.5rem;flex:0 0 auto}
+.actchoice-go{margin-left:auto;font-size:1.4rem;color:var(--orgtx);font-weight:900;flex:0 0 auto}
+.actbackrow{margin:0 0 8px}
+.actback{color:var(--orgtx);font-weight:800;font-size:.95rem;padding:12px 4px;min-height:44px}
+.actfielderrr{margin:6px 2px 0}
+.acterr[hidden]{display:none}
+body.actdark .actchoice{background:#17120e;border-color:#43301f;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+body.actdark .actback{color:#ffb27a}
+
 /* ===== entrada/ativação 1.8: preto e laranja premium (escopado) ===== */
 body.actdark{--bg:#0b0908;--card:#17120e;--card2:#211812;--ink:#fdf3e7;--mut:#cdb29c;
   --line:#38271a;--nav:rgba(16,11,8,.9);--inp:#110c09;
@@ -2005,9 +2021,13 @@ const TRIAL_PRODUTO="completa";
 let trialFlow={phase:"idle",email:"",codigo:"",err:"",msg:"",busy:false};
 async function trialPedirCodigo(){
  if(trialFlow.busy)return;
- const email=String(trialFlow.email||"").trim().toLowerCase();
- if(!servEmailOk(email)){trialFlow.err="Digite um e-mail válido para receber o código.";render();
+ const email=String(actEmailSync(trialFlow.email)||"").trim().toLowerCase();
+ actEmailSync(email);
+ if(!servEmailOk(email)){
+  actFieldErrSet("trial-email","Digite um e-mail válido para receber o código de 6 números (ex.: nome@dominio.com).");
+  trialFlow.err="";render();
   const i=$("#trial-email");if(i)i.focus();return}
+ actFieldErrSet("trial-email","");actFieldErrSet("pix-email","");
  trialFlow.busy=true;trialFlow.err="";trialFlow.msg="Enviando o código para "+email+"… (o servidor pode levar até 1 minuto para acordar)";render();
  try{
   const d=await servPost("/v2/teste/codigo",{email:email,produto:TRIAL_PRODUTO},90000);
@@ -2027,7 +2047,11 @@ async function trialConfirmar(){
  if(trialFlow.busy)return;
  const email=String(trialFlow.email||"").trim().toLowerCase();
  const codigo=String(trialFlow.codigo||"").replace(/\D/g,"");
- if(codigo.length!==6){trialFlow.err="Digite os 6 números do código que chegou no e-mail.";render();return}
+ if(codigo.length!==6){
+  actFieldErrSet("trial-code","Digite os 6 números do código que chegou no e-mail.");
+  trialFlow.err="";render();
+  const i=$("#trial-code");if(i)i.focus();return}
+ actFieldErrSet("trial-code","");
  trialFlow.busy=true;trialFlow.err="";trialFlow.msg="Conferindo o código…";render();
  try{
   const d=await servPost("/v2/teste/confirmar",{email:email,codigo:codigo,produto:TRIAL_PRODUTO,deviceHash:deviceHash()},90000);
@@ -2036,7 +2060,7 @@ async function trialConfirmar(){
   ACT={type:"T",hash:"trial-email",src:"servidor",email:email,expD:expD,at:Date.now(),maxSeen:Date.now()};
   lsSet(KACT,ACT);lsSet(KTRIAL,1);actError="";buzz([80,40,80]);
   pixGen++;stopPixPoll();pix.phase="idle";pix.cobranca=null;pix.msg="";pix.err="";
-  trialFlow={phase:"idle",email:"",codigo:"",err:"",msg:"",busy:false};
+  trialFlow={phase:"idle",email:"",codigo:"",err:"",msg:"",busy:false};actPath=null;
   if(!S.ob){obStep=0;obData={name:personName(),level:null,obj:null,goal:3,inj:[],weight:"",lowMob:S.lowMob?1:0,audioStyle:audioStyle(),voice:(S.motivVoice==="f"?"f":"m")};
    view="onboard"}else view="home";
   render();
@@ -2238,7 +2262,7 @@ function servActivated(email,planoId,vencimento,licenca,showToast){
  const changed=servApply(email,planoId,vencimento,licenca);
  stopPixPoll();pix.phase="idle";pix.cobranca=null;pix.msg="";pix.err="";actError="";
  pix.checking=false;pix.resumed=false;attemptClear();
- restoreError="";restoreMsg="";showRestore=false;
+ restoreError="";restoreMsg="";showRestore=false;showCode=false;actPath=null;
  if(!actLocked()&&(wasLocked||view==="activate")){
   if(!S.ob){obStep=0;obData={name:personName(),level:null,obj:null,goal:3,inj:[],weight:"",lowMob:S.lowMob?1:0,audioStyle:audioStyle(),voice:(S.motivVoice==="f"?"f":"m")};
    view="onboard"}else view="home";
@@ -2257,13 +2281,16 @@ async function pixGenerate(){
  if(actIsVitalicio()){
   pix.err="Você já tem o plano vitalício neste aparelho — não precisa comprar de novo. 💪";
   render();return}
- if(!pendGet()&&!pix.consent){
-  pix.err="Marque a caixa de consentimento para usar seu e-mail na cobrança, no recibo e no suporte.";
-  render();const c=$("#pix-consent");if(c)c.focus();return}
- const email=String(pix.email||"").trim().toLowerCase();
+ const email=String(actEmailSync(pix.email)||"").trim().toLowerCase();
+ actEmailSync(email);
+ let badField=null;
  if(!servEmailOk(email)){
-  pix.err="Confira o e-mail: ele é usado para a cobrança e o recibo do Pix.";
-  render();const i=$("#pix-email");if(i)i.focus();return}
+  actFieldErrSet("pix-email","Confira o e-mail: ele recebe a cobrança e o recibo do Pix (ex.: nome@dominio.com).");
+  badField="#pix-email"}else actFieldErrSet("pix-email","");
+ if(!pendGet()&&!pix.consent){
+  actFieldErrSet("pix-consent","Marque a caixa de consentimento para usar seu e-mail na cobrança, no recibo e no suporte.");
+  badField=badField||"#pix-consent"}else actFieldErrSet("pix-consent","");
+ if(badField){pix.err="";render();const f=$(badField);if(f)f.focus();return}
  /* já existe Pix pendente neste aparelho: retoma o mesmo, sem criar
     outro. Trocar de plano exige descartar (só se não pagou). */
  if(pendGet()){
@@ -2393,7 +2420,7 @@ async function pixCheck(){
  if(!p){
   pix.err="Não há pagamento pendente neste aparelho para conferir. "+
    "O e-mail sozinho não recupera o acesso: se você já pagou em outro aparelho, "+
-   "use o código de recuperação (VF-LIC-...) aqui embaixo. "+
+   "use o código de recuperação VF-LIC (troca de aparelho) em “Já paguei ou tenho código”. "+
    "Se pagou e não liberou, não pague de novo: fale com o suporte no "+
    "Instagram @viny.fit enviando o comprovante do Pix.";
   if(pix.phase!=="waiting")pix.phase="idle";
@@ -2464,14 +2491,21 @@ function licCopy(){
    Validar licença é consulta idempotente: retry com backoff é seguro. */
 async function restoreLicense(raw){
  if(restoreBusy)return;
+ restoreRaw=String(raw||"");
+ const wrong=restoreWrongFieldMsg(raw);
+ if(wrong){
+  restoreError=wrong;actFieldErrSet("lic-restore",wrong);
+  render();const i=$("#lic-restore");if(i){i.value=raw;i.focus()}return}
  const licenca=String(raw||"").trim().replace(/\s+/g,"")
   .replace(/^VF-LIC-/i,"");
  if(licenca.length<10){
   restoreError="Cole o código de recuperação completo, que começa com VF-LIC-.";
+  actFieldErrSet("lic-restore",restoreError);
   render();const i=$("#lic-restore");if(i){i.value=raw;i.focus()}return}
  if(!servOnline()){
   restoreError="Você está sem internet agora. Seu código continua válido: "+
    "conecte-se e toque em “Restaurar meu acesso” de novo.";
+  actFieldErrSet("lic-restore",restoreError);
   render();const i=$("#lic-restore");if(i){i.value=raw;i.focus()}return}
  restoreBusy=true;restoreError="";
  restoreMsg="Conectando ao servidor para validar seu código…";render();
@@ -2486,7 +2520,7 @@ async function restoreLicense(raw){
     total+"). Isso é só uma consulta, sem cobrança nova."));
   restoreBusy=false;restoreMsg="";
   const outroMsg=restoreOutroProdutoMsg(d);
-  if(outroMsg){restoreError=outroMsg;render();
+  if(outroMsg){restoreError=outroMsg;actFieldErrSet("lic-restore",outroMsg);render();
    const i=$("#lic-restore");if(i){i.value=raw;i.focus()}return}
   if(d.ativo){
    servActivated(d.email||null,d.plano,d.vencimento,d.licenca||licenca,true);
@@ -2496,6 +2530,7 @@ async function restoreLicense(raw){
   restoreError=/revog|refund|reembols|estorn/.test(st)?
    "Esse código foi revogado ou reembolsado e não libera mais o acesso. Se foi engano, chama a gente no Instagram @viny.fit.":
    "Esse código não está ativo: ele pode ter vencido. Confira se colou o código inteiro ou renove pelo Pix aqui no app.";
+  actFieldErrSet("lic-restore",restoreError);
   render();const i=$("#lic-restore");if(i){i.value=raw;i.focus()}
  }catch(e){
   restoreBusy=false;restoreMsg="";
@@ -2506,6 +2541,7 @@ async function restoreLicense(raw){
    e.status?
    "Código de recuperação inválido. Confira se colou o código inteiro, sem cortar o começo nem o fim.":
    servErrText(e,"Seu código não foi gasto nem alterado.");
+  actFieldErrSet("lic-restore",restoreError);
   render();const i=$("#lic-restore");if(i){i.value=raw;i.focus()}
  }finally{stopSlow();restoreBusy=false}}
 function licRevogadaInfo(d){
@@ -2606,59 +2642,198 @@ function planoHumano(planoId){const pl=pixPlanInfo(planoId);
   if(pl)return pl[1];
   const outro=planoOutroProduto(planoId);
   return outro?("VinyFit "+outro):String(planoId||"")}
+/* ===== ativacao simplificada (teste 2027-01-01) =====
+   Entrada pergunta o que a pessoa quer fazer (3 botoes grandes) e cada
+   caminho mostra so o seu formulario, com voltar. actPath vive so em
+   memoria: null = ainda nao escolheu (abre direto no caminho certo se
+   ja esta no meio: codigo de 6 numeros enviado, Pix pendente/esperando,
+   erro de restaurar/codigo aberto); "menu" = voltou de proposito para
+   a pergunta; "trial"|"pix"|"have" = caminho escolhido. */
+let actPath=null;
+let actFieldErr={}; /* erro junto do campo (validacao na hora) */
+let actCodeRaw="",restoreRaw=""; /* texto digitado sobrevive a re-render */
+const ACT_EMAIL_FRASE="Seu e-mail guarda o teste e recebe o recibo; ele não é senha.";
+function actEmailSync(v){
+ const hasT=typeof trialFlow!=="undefined",hasP=typeof pix!=="undefined";
+ const e=v!=null?String(v):((hasT&&trialFlow.email)||(hasP&&pix.email)||"");
+ if(hasT)trialFlow.email=e;if(hasP)pix.email=e;return e}
+function actFieldErrSet(k,msg){
+ actFieldErr[k]=msg||"";
+ if(typeof document==="undefined"||!document.getElementById)return;
+ const el=document.getElementById("acterr-"+k);
+ if(el){el.textContent=msg||"";el.hidden=!msg}
+ const inp=document.querySelector('[data-actfield="'+k+'"]');
+ if(inp){if(msg)inp.setAttribute("aria-invalid","true");
+  else inp.removeAttribute("aria-invalid")}}
+function actFieldErrHTML(k){
+ const m=actFieldErr[k]||"";
+ return '<p class="acterr actfielderrr" id="acterr-'+k+'" role="alert" '+
+  'style="text-align:left"'+(m?"":" hidden")+">"+esc(m)+"</p>"}
+function actPathNow(pend,attempt){
+ if(actPath==="menu")return null;
+ if(actPath)return actPath;
+ if(pix.phase==="waiting"||pix.phase==="creating"||
+    pix.phase==="checking"||pix.checking)return "pix";
+ if(trialFlow.phase==="code")return "trial";
+ if(pend||(attempt&&attempt.ambiguous))return "pix";
+ if(showRestore||restoreError||showCode||actError)return "have";
+ return null}
+/* codigos renomeados pelo uso: 6 numeros do e-mail x VF-XXXX do suporte
+   x VF-LIC de recuperacao. Colar um no campo do outro ganha recado
+   proprio, sem gastar tentativa nem chamar o servidor. */
+function actCodeWrongFieldMsg(raw){
+ const v=String(raw||"").trim();
+ if(/^\d{6}$/.test(v.replace(/[\s-]/g,"")))
+  return "Esse é o código de 6 números do e-mail: ele vai em "+
+   "“Testar 7 dias grátis”, não aqui.";
+ if(/^VF-LIC-/i.test(v))
+  return "Esse é o código de recuperação VF-LIC (troca de aparelho): "+
+   "ele vai no cartão do código de recuperação, não no código de ativação.";
+ return ""}
+function restoreWrongFieldMsg(raw){
+ const v=String(raw||"").trim();
+ if(/^\d{6}$/.test(v.replace(/[\s-]/g,"")))
+  return "Esse é o código de 6 números do e-mail: ele vai em "+
+   "“Testar 7 dias grátis”, não aqui.";
+ if(/^VF-(?!LIC-)/i.test(v))
+  return "Esse parece o código de ativação VF-XXXX que o suporte deu: "+
+   "ele vai no cartão do código de ativação, não no de recuperação.";
+ return ""}
+
 function vActivation(){
  const st=actStatus(),expired=st.state==="expired",changing=st.state==="active";
  const returning=!expired&&!changing&&S.ob;
  if(!pix.email&&ACT&&ACT.email)pix.email=ACT.email;
  if(pix.phase==="idle")pendResumeToUI(); /* retoma o mesmo Pix pendente */
  const pend=pendGet(),attempt=attemptGet();
+ /* um e-mail so, reaproveitado entre teste e Pix */
+ if(pend&&pend.email)actEmailSync(pend.email);else actEmailSync();
  const busy=pix.phase==="creating"||pix.phase==="checking"||pix.checking;
  const vitalicio=actIsVitalicio();
- const trial=actTrialAvailable()&&pix.phase!=="waiting";
+ const path=actPathNow(pend,attempt);
  let h='<div class="brandbar">'+logoHTML(46)+
   '<span class="streak">'+(expired?"⏰ Renovar":changing?"⚡ Planos":"🔑 Entrar")+"</span></div>";
  /* ---- topo limpo: arte + uma frase ---- */
  h+='<div class="acthero acthero2">'+actArtHTML()+
   "<h1>"+(expired?"Sua assinatura venceu":
-   changing?"Renovar ou trocar de plano":returning?"Falta só ativar":"Treine em casa, sem equipamento")+"</h1><p>"+
+   changing?"Renovar ou trocar de plano":returning?"Falta só entrar":"Treine em casa, sem equipamento")+"</h1><p>"+
   (expired?"Venceu em <b>"+actFmtDate(ACT.expD)+"</b>. Seus treinos continuam guardados — renove pelo Pix e continue de onde parou.":
    changing?"Seu plano atual ("+esc(actLabel(ACT.type).toLowerCase())+") vale "+
     (ACT.type==="V"?"para sempre":"até <b>"+actFmtDate(ACT.expD)+"</b>")+
     ". Pagando pelo Pix, libera na hora que confirmar.":
-   returning?"Pague pelo Pix aqui no app e libera na hora. Seus treinos continuam guardados neste aparelho.":
+   returning?"Escolha abaixo como quer entrar. Seus treinos continuam guardados neste aparelho.":
    "Entre agora, ganhe <b>7 dias grátis</b> e só pague depois dos 7 dias — se quiser continuar. Sem cartão e sem cobrança automática.")+"</p></div>";
- /* etiqueta do último método usado */
- if(pend&&pix.phase!=="waiting")
-  h+='<p class="actlast"><span class="pill">Último método: Pix'+(pend.plano?" · plano "+esc(planoHumano(pend.plano)):"")+"</span></p>";
- else if(ACT&&ACT.src==="servidor"&&ACT.email)
-  h+='<p class="actlast"><span class="pill">Última compra: Pix · '+esc(ACT.email)+"</span></p>";
- /* ---- caminho principal primeiro: teste grátis ---- */
- if(trial){
-  h+='<div class="trialbox"><b>🎁 7 dias grátis, tudo liberado</b>'+
+ const foot='<div class="actfoot"><p><button data-act="terms-open" data-v="activate" '+
+   'style="color:var(--orgtx);font-weight:800;text-decoration:underline">📄 Termos de Uso</button> · '+
+   '<button data-act="privacy-open" data-v="activate" '+
+   'style="color:var(--orgtx);font-weight:800;text-decoration:underline">🔒 Política de Privacidade</button></p>'+
+  suporteHTML()+"</div>";
+ const back='<p class="actbackrow"><button class="actback" data-act="act-back-path">← Voltar</button></p>';
+ if(vitalicio){
+  h+='<p class="actnote" style="font-size:.95rem">Você já tem o plano <b>vitalício</b> neste aparelho, sem vencimento — não precisa comprar de novo. 💪</p>'+
+   (changing?'<p class="actlinks"><button data-act="act-cancel">Voltar sem trocar</button></p>':"")+foot;
+  return h}
+ /* ---- entrada: pergunta + 3 botoes grandes ---- */
+ if(!path){
+  if(pend&&pix.phase!=="waiting")
+   h+='<p class="actlast"><span class="pill">Último método: Pix'+(pend.plano?" · plano "+esc(planoHumano(pend.plano)):"")+"</span></p>";
+  else if(ACT&&ACT.src==="servidor"&&ACT.email)
+   h+='<p class="actlast"><span class="pill">Última compra: Pix · '+esc(ACT.email)+"</span></p>";
+  h+='<h2 class="actq">O que você quer fazer?</h2>';
+  if(!changing)
+   h+='<button class="actchoice" data-act="act-path" data-v="trial">'+
+    '<span class="actchoice-ic" aria-hidden="true">🎁</span><span><b>Testar 7 dias grátis</b>'+
+    '<small>Sem cartão e sem cobrança automática. Você confirma pelo código de 6 números que chega no e-mail.'+
+    (actTrialAvailable()?"":" Se já usou o teste neste e-mail, valem só os dias restantes.")+
+    '</small></span><span class="actchoice-go" aria-hidden="true">›</span></button>';
+  h+='<button class="actchoice" data-act="act-path" data-v="pix">'+
+   '<span class="actchoice-ic" aria-hidden="true">💳</span><span><b>Assinar</b>'+
+   '<small>Planos no Pix, sem renovação automática. Libera assim que o Pix confirmar.</small></span>'+
+   '<span class="actchoice-go" aria-hidden="true">›</span></button>'+
+   '<button class="actchoice" data-act="act-path" data-v="have">'+
+   '<span class="actchoice-ic" aria-hidden="true">🔑</span><span><b>Já paguei ou tenho código</b>'+
+   '<small>Conferir um pagamento, usar o código de recuperação VF-LIC (troca de aparelho) '+
+   'ou o código de ativação VF-XXXX que o suporte deu.</small></span>'+
+   '<span class="actchoice-go" aria-hidden="true">›</span></button>';
+  if(changing)
+   h+='<p class="actlinks"><button data-act="act-cancel">Voltar sem trocar</button></p>';
+  return h+foot}
+ /* ---- caminho 1: teste gratis ---- */
+ if(path==="trial"){
+  h+=back+'<div class="trialbox"><b>🎁 Testar 7 dias grátis, tudo liberado</b>'+
    '<p class="actnote" style="text-align:left;margin:6px 0">Sem cartão e sem cobrança automática. '+
-   'Confirme seu e-mail: é ele que guarda seu teste — se apagar o app, você recupera os dias restantes com o mesmo e-mail.</p>';
+   ACT_EMAIL_FRASE+' Se apagar o app, você recupera os dias restantes do teste com o mesmo e-mail.</p>';
   if(trialFlow.phase!=="code"){
    h+='<label for="trial-email" class="small"><b>Seu e-mail</b></label>'+
-    '<input type="email" id="trial-email" placeholder="voce@email.com" autocomplete="email" '+
+    '<input type="email" id="trial-email" data-actfield="trial-email" placeholder="voce@email.com" autocomplete="email" '+
     'inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" '+
-    'aria-label="Seu e-mail para o teste grátis" value="'+esc(trialFlow.email)+'" style="margin:8px 0 4px"'+(trialFlow.busy?" disabled":"")+">"+
+    'aria-label="Seu e-mail para o teste grátis" aria-describedby="acterr-trial-email" value="'+esc(trialFlow.email)+'" style="margin:8px 0 4px"'+(trialFlow.busy?" disabled":"")+">"+
+    actFieldErrHTML("trial-email")+
     '<button class="btn green actmain" data-act="trial-send" style="margin-top:8px"'+(trialFlow.busy?" disabled":"")+'>Começar 7 dias grátis</button>';
   }else{
-   h+='<label for="trial-code" class="small"><b>Código de 6 números enviado para '+esc(trialFlow.email)+'</b></label>'+
-    '<input type="text" id="trial-code" placeholder="000000" autocomplete="one-time-code" '+
-    'inputmode="numeric" maxlength="6" aria-label="Código de confirmação" value="'+esc(trialFlow.codigo)+'" style="margin:8px 0 4px;letter-spacing:6px;text-align:center;font-size:1.3rem"'+(trialFlow.busy?" disabled":"")+">"+
+   h+='<label for="trial-code" class="small"><b>Código de 6 números do e-mail, enviado para '+esc(trialFlow.email)+'</b></label>'+
+    '<input type="text" id="trial-code" data-actfield="trial-code" placeholder="000000" autocomplete="one-time-code" '+
+    'inputmode="numeric" maxlength="6" aria-label="Código de 6 números do e-mail" aria-describedby="acterr-trial-code" value="'+esc(trialFlow.codigo)+'" style="margin:8px 0 4px;letter-spacing:6px;text-align:center;font-size:1.3rem"'+(trialFlow.busy?" disabled":"")+">"+
+    actFieldErrHTML("trial-code")+
     '<button class="btn green actmain" data-act="trial-confirm" style="margin-top:8px"'+(trialFlow.busy?" disabled":"")+'>Confirmar e liberar meu teste</button>'+
-    '<p class="actlinks"><button data-act="trial-resend">Reenviar código</button>'+
+    '<p class="actlinks"><button data-act="trial-resend">Reenviar código de 6 números</button>'+
     '<button data-act="trial-back">Trocar o e-mail</button></p>';
   }
   if(trialFlow.msg)h+='<div class="pixstatus" role="status"><span>'+esc(trialFlow.msg)+"</span></div>";
   if(trialFlow.err)h+='<p class="acterr" role="alert" style="text-align:left">'+esc(trialFlow.err)+"</p>";
-  h+="</div>"+
-   '<div class="actdiv"><span>ou assine pelo Pix</span></div>';}
- /* ---- planos / Pix ---- */
- if(vitalicio){
-  h+='<p class="actnote" style="font-size:.95rem">Você já tem o plano <b>vitalício</b> neste aparelho, sem vencimento — não precisa comprar de novo. 💪</p>';
- }else if(pix.phase==="waiting"&&pix.cobranca){
+  return h+"</div>"+foot}
+ /* ---- caminho 3: ja paguei ou tenho codigo ---- */
+ if(path==="have"){
+  h+=back;
+  if(pend)
+   h+='<div class="warn" role="status"><span>⏳ Pagamento pendente neste aparelho'+
+    (pend.plano?" (plano "+esc(planoHumano(pend.plano))+
+     (fmtBRL(pend.valor)?" · "+fmtBRL(pend.valor):"")+")":"")+
+    '. Se já pagou, <b>não pague de novo</b>: confira a confirmação.</span></div>'+
+    '<button class="btn ghost" data-act="pix-check" style="margin-top:10px"'+(pix.checking?" disabled":"")+">"+
+    (pix.checking?"Conferindo…":"Já paguei, conferir")+"</button>";
+  if(pix.err)h+='<p class="acterr" role="alert" style="text-align:left">'+esc(pix.err)+"</p>";
+  if(pix.msg)h+='<div class="pixstatus" role="status"><span id="pix-status">'+esc(pix.msg)+"</span></div>";
+  if(showRestore||restoreError){
+   h+='<div class="card" style="margin-top:14px"><label for="lic-restore"><b>Código de recuperação VF-LIC (troca de aparelho)</b></label>'+
+    '<p class="mut small" style="margin:4px 0 0">Já pagou e trocou de aparelho ou reinstalou? Cole aqui o código que começa com <b>VF-LIC-</b>, '+
+    'que você guardou de Perfil → Assinatura no aparelho anterior. O e-mail da compra, sozinho, não restaura o acesso.</p>'+
+    '<textarea id="lic-restore" data-actfield="lic-restore" class="pixcode" rows="3" placeholder="VF-LIC-..." autocomplete="off" '+
+    'autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Código de recuperação VF-LIC" '+
+    'aria-describedby="acterr-lic-restore" style="margin-top:10px;text-transform:none">'+esc(restoreRaw)+"</textarea>"+
+    actFieldErrHTML("lic-restore")+
+    (restoreBusy?'<div class="pixstatus" role="status"><span class="spin" aria-hidden="true"></span>'+
+     '<span id="restore-status">'+esc(restoreMsg)+"</span></div>":"")+
+    '<button class="btn actmain" data-act="lic-restore-submit" style="margin-top:14px"'+(restoreBusy?" disabled":"")+">"+
+    (restoreBusy?"Conferindo…":"Restaurar meu acesso")+"</button>"+
+    '<p class="actnote">Esse código é como uma senha: quem tiver ele pode usar seu acesso. '+
+    "Não compartilhe nem envie em público (comentários, stories ou grupos).</p>"+
+    '<p class="actnote">Código de 6 números que chegou no e-mail não vai aqui: ele vai em '+
+    '<button data-act="act-path" data-v="trial" style="color:var(--orgtx);font-weight:800;text-decoration:underline">Testar 7 dias grátis</button>.</p></div>';
+  }
+  if(showCode||actError){
+   h+='<div class="card'+(actShake?" shake":"")+'" style="margin-top:14px"><label for="act-code"><b>Código de ativação VF-XXXX (que o suporte deu)</b></label>'+
+    '<input type="text" id="act-code" data-actfield="act-code" class="codeinput'+(actError?" err":"")+
+    '" placeholder="VF-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" '+
+    'autocorrect="off" spellcheck="false" maxlength="24" aria-label="Código de ativação VF-XXXX" '+
+    'aria-describedby="acterr-act-code" value="'+esc(actCodeRaw)+'" style="margin-top:12px">'+
+    actFieldErrHTML("act-code")+
+    '<button class="btn actmain" data-act="act-submit" style="margin-top:16px">'+
+    (expired?"Renovar com código":changing?"Ativar código novo":"Ativar com código")+"</button>"+
+    '<p class="actnote">Código de 6 números que chegou no e-mail não vai aqui: ele vai em '+
+    '<button data-act="act-path" data-v="trial" style="color:var(--orgtx);font-weight:800;text-decoration:underline">Testar 7 dias grátis</button>. '+
+    'Código VF-LIC também não: ele vai no código de recuperação, aqui em cima.</p>'+
+    '<p class="actnote">O código fica salvo neste aparelho. '+
+    "Guarde ele: se trocar de celular ou reinstalar o app, é só digitar de novo.</p></div>";
+  }
+  h+='<p class="actlinks actlinks2">'+
+   ((!showRestore&&!restoreError)?'<button data-act="lic-restore-toggle">🔐 Código de recuperação VF-LIC (troca de aparelho)</button>':"")+
+   ((!showCode&&!actError)?'<button data-act="act-code-toggle">🔑 Código de ativação VF-XXXX (que o suporte deu)</button>':"")+
+   "</p>";
+  return h+foot}
+ /* ---- caminho 2: assinar pelo Pix ---- */
+ if(pix.phase!=="waiting"&&!busy)h+=back;
+ if(pix.phase==="waiting"&&pix.cobranca){
   const pl=ACT_PLANS.find(p=>SERV_BY_TYPE[p[0]]===pix.plano)||ACT_PLANS[3];
   const qr=pix.cobranca.qrCodeBase64;
   if(pix.resumed)
@@ -2667,7 +2842,7 @@ function vActivation(){
    pixCobrancaValorTexto(pix.cobranca,pl[3])+
    " para <b>"+esc(pix.email)+"</b>."+pixExpiraTexto(pix.cobranca)+
    " Pague pelo QR Code ou pelo copia-e-cola — "+
-   "libera sozinho assim que o Pix confirmar. Depois, guarde o <b>código de recuperação</b> "+
+   "libera sozinho assim que o Pix confirmar. Depois, guarde o <b>código de recuperação VF-LIC</b> "+
    "de Perfil → Assinatura: é ele que restaura seu acesso em outro aparelho.</p>";
   if(qr)h+='<img class="pixqr" alt="QR Code do Pix para pagar o plano '+pl[1]+
    '" src="'+esc(String(qr).indexOf("data:")===0?qr:"data:image/png;base64,"+qr)+'">';
@@ -2682,8 +2857,6 @@ function vActivation(){
    "</span></div>"+
    '<p class="actnote" style="text-align:left"><b>Se você já pagou, não pague de novo.</b> '+
    "Guarde o comprovante do Pix.</p>"+
-   '<button class="btn ghost" data-act="pix-check" style="margin-top:10px"'+(pix.checking?" disabled":"")+">"+
-   (pix.checking?"Conferindo…":"Já paguei, conferir agora")+"</button>"+
    '<p class="actlinks"><button data-act="pix-discard"'+(pix.checking?" disabled":"")+">"+
    (pix.discardArm?"Confirmar: não paguei, descartar este Pix":"Não paguei, descartar e escolher outro plano")+"</button></p>";
  }else{
@@ -2692,7 +2865,7 @@ function vActivation(){
     (pend.plano?" (plano "+esc(planoHumano(pend.plano))+
      (fmtBRL(pend.valor)?" · "+fmtBRL(pend.valor):"")+")":"")+
     '. Se já pagou, <b>não pague de novo</b>: '+
-    'toque em “Já paguei neste aparelho, conferir”. Outro Pix só depois de descartar este, e só se você não pagou.</span></div>';
+    'toque em “Já paguei, conferir”. Outro Pix só depois de descartar este, e só se você não pagou.</span></div>';
   if(attempt&&attempt.ambiguous&&!pend&&pix.phase!=="creating")
    h+='<div class="warn" role="status"><span>⚠️ A tentativa anterior não teve resposta do servidor. '+
     'Você ainda não pagou nada. Gerar de novo cria um <b>Pix novo</b> — pague só o que aparecer na tela, uma única vez.</span></div>';
@@ -2703,15 +2876,18 @@ function vActivation(){
      '<span class="who"><b>'+pl[1]+(pl[0]==="A"?' <span class="pill">melhor custo</span>':"")+"</b>"+
      '<span class="mut small">'+pl[2]+"</span></span>"+
      '<span class="price">'+pl[3]+"<small>no Pix</small></span></button>"}).join("")+"</div>"+
-   '<label for="pix-email" class="small"><b>E-mail para a cobrança e o recibo</b></label>'+
-   '<input type="email" id="pix-email" placeholder="voce@email.com" autocomplete="email" '+
+   '<label for="pix-email" class="small"><b>Seu e-mail</b></label>'+
+   '<input type="email" id="pix-email" data-actfield="pix-email" placeholder="voce@email.com" autocomplete="email" '+
    'inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" '+
-   'aria-label="Seu e-mail" value="'+esc(pix.email)+'" style="margin:8px 0 4px"'+(busy?" disabled":"")+">"+
+   'aria-label="Seu e-mail" aria-describedby="acterr-pix-email" value="'+esc(pix.email)+'" style="margin:8px 0 4px"'+(busy?" disabled":"")+">"+
+   actFieldErrHTML("pix-email")+
     '<label class="checkrow" for="pix-consent" style="margin-top:10px;text-align:left">'+
-    '<input type="checkbox" id="pix-consent"'+(pix.consent?" checked":"")+(busy?" disabled":"")+'>'+
+    '<input type="checkbox" id="pix-consent" data-actfield="pix-consent" aria-describedby="acterr-pix-consent"'+(pix.consent?" checked":"")+(busy?" disabled":"")+'>'+
     '<span>Concordo com o uso do meu e-mail para a cobrança, o recibo e o suporte desta compra.</span></label>'+
+    actFieldErrHTML("pix-consent")+
     '<p class="actnote" style="text-align:left">Preço total no Pix, sem taxa escondida e <b>sem renovação automática</b>: '+
-    "você paga só quando quiser continuar. O e-mail <b>não é senha</b> e não recupera o acesso sozinho.</p>";
+    "você paga só quando quiser continuar. "+ACT_EMAIL_FRASE+
+    " Quem restaura o acesso em outro aparelho é o código de recuperação VF-LIC.</p>";
   if(pix.err)h+='<p class="acterr" role="alert" style="text-align:left">'+esc(pix.err)+"</p>";
   if(busy)
    h+='<div class="pixstatus" role="status"><span class="spin" aria-hidden="true"></span>'+
@@ -2721,59 +2897,24 @@ function vActivation(){
      '<button class="btn ghost" data-act="pix-reset" style="margin-top:12px">Voltar (o pagamento pendente continua guardado)</button>');
   else{
    if(pix.msg)h+='<div class="pixstatus" role="status"><span id="pix-status">'+esc(pix.msg)+"</span></div>";
-   h+='<button class="btn actmain" data-act="pix-generate" style="margin-top:8px">'+
-    pixCtaLabel(pend,attempt)+"</button>"+
-    '<p class="actlinks"><button data-act="pix-check">Já paguei neste aparelho, conferir</button>'+
-    (pend?'<button data-act="pix-discard">'+
-     (pix.discardArm?"Confirmar: não paguei, descartar este Pix":"Não paguei, descartar este Pix")+"</button>":"")+"</p>";
+   if(pend)
+    h+='<p class="actlinks"><button data-act="pix-check">Já paguei, conferir</button>'+
+     '<button data-act="pix-discard">'+
+     (pix.discardArm?"Confirmar: não paguei, descartar este Pix":"Não paguei, descartar este Pix")+"</button></p>";
   }
  }
  if(ACT&&ACT.src==="servidor"&&!licencaGuardada())
   h+='<p class="actnote" style="text-align:left">Sua assinatura atual continua valendo neste aparelho, '+
    "mas a <b>recuperação só pelo e-mail acabou</b>: o e-mail não é mais senha. Na próxima compra ou "+
    "renovação pelo Pix, você recebe um código de recuperação (VF-LIC-...) para guardar.</p>";
- /* ---- secundários discretos: restaurar / código manual ---- */
- if(showRestore||restoreError){
-  h+='<div class="card"><label for="lic-restore"><b>Código de recuperação</b></label>'+
-   '<p class="mut small" style="margin:4px 0 0">Já pagou e trocou de aparelho ou reinstalou? Cole aqui o código que começa com <b>VF-LIC-</b>, '+
-   'que você guardou de Perfil → Assinatura no aparelho anterior. O e-mail da compra, sozinho, não restaura o acesso.</p>'+
-   '<textarea id="lic-restore" class="pixcode" rows="3" placeholder="VF-LIC-..." autocomplete="off" '+
-   'autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Código de recuperação" '+
-   'style="margin-top:10px;text-transform:none"></textarea>'+
-   (restoreError?'<p class="acterr" role="alert" style="text-align:left">'+esc(restoreError)+"</p>":"")+
-   (restoreBusy?'<div class="pixstatus" role="status"><span class="spin" aria-hidden="true"></span>'+
-    '<span id="restore-status">'+esc(restoreMsg)+"</span></div>":"")+
-   '<button class="btn actmain" data-act="lic-restore-submit" style="margin-top:14px"'+(restoreBusy?" disabled":"")+">"+
-   (restoreBusy?"Conferindo…":"Restaurar meu acesso")+"</button>"+
-   '<p class="actnote">Esse código é como uma senha: quem tiver ele pode usar seu acesso. '+
-   "Não compartilhe nem envie em público (comentários, stories ou grupos).</p></div>";
- }
- if(showCode||actError){
-  h+='<div class="card'+(actShake?" shake":"")+'"><label for="act-code"><b>Código de ativação</b></label>'+
-   '<input type="text" id="act-code" class="codeinput'+(actError?" err":"")+
-   '" placeholder="VF-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" '+
-   'autocorrect="off" spellcheck="false" maxlength="24" aria-label="Código de ativação" style="margin-top:12px">'+
-   (actError?'<p class="acterr" role="alert">'+esc(actError)+"</p>":"")+
-   '<button class="btn actmain" data-act="act-submit" style="margin-top:16px">'+
-   (expired?"Renovar com código":changing?"Ativar código novo":"Ativar com código")+"</button>"+
-   '<p class="actnote">O código fica salvo neste aparelho. '+
-   "Guarde ele: se trocar de celular ou reinstalar o app, é só digitar de novo.</p></div>";
- }
- h+='<p class="actlinks actlinks2">'+
-  ((!showRestore&&!restoreError)?'<button data-act="lic-restore-toggle">🔐 Já tenho código de recuperação</button>':"")+
-  ((!showCode&&!actError)?'<button data-act="act-code-toggle">🔑 Tenho um código de ativação</button>':"")+
-  (changing?'<button data-act="act-cancel">Voltar sem trocar</button>':"")+"</p>";
- /* ---- rodapé: termos visíveis + suporte ---- */
- h+='<div class="actfoot"><p><button data-act="terms-open" data-v="activate" '+
-   'style="color:var(--orgtx);font-weight:800;text-decoration:underline">📄 Termos de Uso</button> · '+
-   '<button data-act="privacy-open" data-v="activate" '+
-   'style="color:var(--orgtx);font-weight:800;text-decoration:underline">🔒 Política de Privacidade</button></p>'+
-  suporteHTML()+"</div>";
- /* ---- ação principal na zona do polegar ---- */
- if(trial)
-  h+='<div class="actsticky"><button class="btn green" data-act="trial-focus">Começar 7 dias grátis</button>'+
-   '<p>Sem cartão · <button data-act="terms-open" data-v="activate" style="color:var(--orgtx);font-weight:800;text-decoration:underline">Termos de Uso</button></p></div>';
- else if(!vitalicio&&pix.phase!=="waiting"&&!busy)
+ h+=foot;
+ /* barra fixa contextual: e o botao real de gerar/conferir, sem
+    duplicar botao visivel do formulario */
+ if(pix.phase==="waiting"&&pix.cobranca)
+  h+='<div class="actsticky"><button class="btn" data-act="pix-check"'+(pix.checking?" disabled":"")+">"+
+   (pix.checking?"Conferindo…":"Já paguei, conferir agora")+"</button>"+
+   '<p>Se já pagou, não pague de novo</p></div>';
+ else if(!busy)
   h+='<div class="actsticky"><button class="btn" data-act="pix-generate">'+
    pixCtaLabel(pend,attempt)+"</button>"+
    '<p>Sem renovação automática · <button data-act="terms-open" data-v="activate" style="color:var(--orgtx);font-weight:800;text-decoration:underline">Termos de Uso</button></p></div>';
@@ -2792,7 +2933,7 @@ function licencaHTML(){
   "Guarde este código <b>fora deste aparelho</b> (copie e salve em lugar seguro, "+
   "como seu gerenciador de senhas ou uma anotação privada): ele é <b>como uma senha</b> "+
   "e é a forma de restaurar seu acesso ao trocar de aparelho ou reinstalar o app. "+
-  "No aparelho novo: abra o VinyFit → “Já tenho código de recuperação” → cole o código. "+
+  "No aparelho novo: abra o VinyFit → “Já paguei ou tenho código” → “Código de recuperação VF-LIC (troca de aparelho)” → cole o código. "+
   "<b>Não compartilhe</b> — quem tiver o código pode usar sua assinatura — e nunca envie "+
   "em público (comentários, stories ou grupos). "+
   "O e-mail do pagamento, sozinho, não recupera o acesso.</p>"+
@@ -2812,7 +2953,7 @@ function assinaturaHTML(bare){
  let h=bare?"":'<p class="lbl">Assinatura</p><div class="card">';
  if(!ACT||st.state!=="active"){
   h+="<b>Sem assinatura ativa</b>"+
-   '<p class="mut small" style="margin:4px 0 12px">Escolha um plano e pague pelo Pix aqui no app, restaure com seu código de recuperação (VF-LIC-...) ou digite um código de ativação manual.</p>'+
+   '<p class="mut small" style="margin:4px 0 12px">Escolha um plano e pague pelo Pix aqui no app, restaure com seu código de recuperação VF-LIC (troca de aparelho) ou digite o código de ativação VF-XXXX que o suporte deu.</p>'+
    '<button class="btn" data-act="act-change">Ver planos e ativar</button>'+
    pendenteHTML()+licencaHTML()+suporteHTML()+(bare?"":"</div>");
   return h}
@@ -6456,11 +6597,14 @@ document.addEventListener("click",e=>{
   const act=btn.dataset.act,v=btn.dataset.v,d=parseFloat(btn.dataset.d||0);
   switch(act){
    case "act-submit":{const inp=$("#act-code"),raw=inp?inp.value:"";
-     const fail=msg=>{actError=msg;actShake=true;render();buzz(120);
+     actCodeRaw=raw;
+     const fail=msg=>{actError=msg;actFieldErrSet("act-code",msg);actShake=true;render();buzz(120);
        const i=$("#act-code");if(i){i.value=raw;i.focus()}
        setTimeout(()=>actShake=false,450)};
      const lockSecs=actTryLockSecs();
      if(lockSecs>0){fail("Muitas tentativas. Aguarde "+lockSecs+"s e tente de novo.");break}
+     const wrongField=actCodeWrongFieldMsg(raw);
+     if(wrongField){fail(wrongField);break}
      const parsed=actParse(raw);
      if(!parsed){const left=actRegisterFail();
        fail(left>0?"Muitas tentativas. Aguarde "+left+"s e tente de novo.":
@@ -6478,7 +6622,7 @@ document.addEventListener("click",e=>{
         ", antes da sua assinatura atual ("+actFmtDate(ACT.expD)+"). Nada foi alterado.");
        break}
      ACT={type:parsed.type,hash:parsed.hash,expD:expD,at:Date.now(),maxSeen:Date.now()};
-     lsSet(KACT,ACT);lsSet(KTRIAL,1);actClearFails();actError="";actShake=false;buzz([80,40,80]);
+     lsSet(KACT,ACT);lsSet(KTRIAL,1);actClearFails();actError="";actShake=false;actPath=null;actCodeRaw="";buzz([80,40,80]);
      pixGen++;stopPixPoll();pix.phase="idle";pix.cobranca=null;pix.msg="";pix.err="";
      if(!S.ob){obStep=0;obData={name:personName(),level:null,obj:null,goal:3,inj:[],weight:"",lowMob:S.lowMob?1:0,audioStyle:audioStyle(),voice:(S.motivVoice==="f"?"f":"m")};
        view="onboard"}else view="home";
@@ -6486,8 +6630,9 @@ document.addEventListener("click",e=>{
      toast("VinyFit ativado! 🎉 Plano "+actLabel(ACT.type).toLowerCase()+
        (ACT.type==="V"?", sem vencimento.":", válido até "+actFmtDate(ACT.expD)+"."));
      break}
-   case "trial-focus":{const i=$("#trial-email")||$("#trial-code");
-     if(i){i.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>i.focus(),350)}break}
+   case "act-path":if(["trial","pix","have"].indexOf(v)>=0){actPath=v;render();
+     setTimeout(()=>{const i=$("#trial-email")||$("#trial-code");if(v==="trial"&&i)i.focus()},80)}break;
+   case "act-back-path":actPath="menu";render();break;
    case "trial-send":case "trial-resend":trialPedirCodigo();break;
    case "trial-confirm":trialConfirmar();break;
    case "trial-back":trialFlow.phase="idle";trialFlow.codigo="";trialFlow.err="";trialFlow.msg="";render();break;
@@ -6497,16 +6642,16 @@ document.addEventListener("click",e=>{
    case "pix-copy":pixCopy();break;
    case "pix-reset":pixReset();break;
    case "pix-discard":pixDiscard();break;
-   case "pix-resume":view="activate";actError="";pendResumeToUI();render();pixCheck();break;
+   case "pix-resume":view="activate";actError="";actPath="pix";pendResumeToUI();render();pixCheck();break;
    case "lic-copy":licCopy();break;
-   case "lic-restore-toggle":showRestore=true;restoreError="";preserveScroll=true;render();
+   case "lic-restore-toggle":showRestore=true;restoreError="";actFieldErrSet("lic-restore","");actPath="have";preserveScroll=true;render();
      setTimeout(()=>{const i=$("#lic-restore");if(i)i.focus()},80);break;
    case "lic-restore-submit":{const inp=$("#lic-restore");
      restoreLicense(inp?inp.value:"");break}
-   case "act-code-toggle":showCode=true;preserveScroll=true;render();
+   case "act-code-toggle":showCode=true;actPath="have";preserveScroll=true;render();
      setTimeout(()=>{const i=$("#act-code");if(i)i.focus()},80);break;
-   case "act-change":actError="";view="activate";render();break;
-   case "act-cancel":actError="";pixGen++;stopPixPoll();
+   case "act-change":actError="";actPath="pix";view="activate";render();break;
+   case "act-cancel":actError="";actPath=null;pixGen++;stopPixPoll();
      pix.phase="idle";pix.cobranca=null;pix.msg="";pix.err="";
      view="profile";render();break;
    case "terms-accept":{const chk=$("#terms-check");
@@ -6962,14 +7107,40 @@ document.addEventListener("change",e=>{
     addPhoto(e.target.files[0]);e.target.value=""}
   if(e.target.id==="avatar-file"&&e.target.files&&e.target.files[0]){
     setAvatar(e.target.files[0]);e.target.value=""}});
+document.addEventListener("focusout",e=>{
+  const id=e.target&&e.target.id;if(!id)return;
+  const v=String(e.target.value||"").trim();
+  if((id==="trial-email"||id==="pix-email")&&v){
+    if(!servEmailOk(v))
+      actFieldErrSet(id,"Confira o e-mail: parece faltar algo (ex.: nome@dominio.com).");
+    else{actFieldErrSet("trial-email","");actFieldErrSet("pix-email","")}}
+  if(id==="trial-code"&&v&&v.replace(/\D/g,"").length!==6)
+    actFieldErrSet("trial-code","O código do e-mail tem 6 números — confira se digitou todos.");
+  if(id==="act-code"&&v){
+    const w=actCodeWrongFieldMsg(v);
+    if(w)actFieldErrSet("act-code",w);
+    else if(typeof actParse==="function"&&!actParse(v))
+      actFieldErrSet("act-code","Confira o código de ativação: o formato é VF-XXXX-XXXX-XXXX-XXXX, igual ao que o suporte te deu.")}
+  if(id==="lic-restore"&&v){
+    const w=restoreWrongFieldMsg(v);
+    if(w)actFieldErrSet("lic-restore",w);
+    else if(v.replace(/\s+/g,"").replace(/^VF-LIC-/i,"").length<10)
+      actFieldErrSet("lic-restore","Cole o código de recuperação completo, que começa com VF-LIC-.")}});
 document.addEventListener("input",e=>{
-  if(e.target.id==="pix-email")pix.email=e.target.value;
-  if(e.target.id==="trial-email")trialFlow.email=e.target.value;
-  if(e.target.id==="trial-code")trialFlow.codigo=e.target.value.replace(/\D/g,"").slice(0,6);
-  if(e.target.id==="pix-consent")pix.consent=!!e.target.checked;
+  if(e.target.id==="pix-email"||e.target.id==="trial-email"){
+    actEmailSync(e.target.value);
+    if(actFieldErr[e.target.id])actFieldErrSet(e.target.id,"")}
+  if(e.target.id==="trial-code"){trialFlow.codigo=e.target.value.replace(/\D/g,"").slice(0,6);
+    if(actFieldErr["trial-code"])actFieldErrSet("trial-code","")}
+  if(e.target.id==="pix-consent"){pix.consent=!!e.target.checked;
+    actFieldErrSet("pix-consent",pix.consent?"":"Marque a caixa de consentimento para usar seu e-mail na cobrança, no recibo e no suporte.")}
+  if(e.target.id==="lic-restore"){restoreRaw=e.target.value;
+    if(actFieldErr["lic-restore"])actFieldErrSet("lic-restore","")}
   if(e.target.id==="act-code"){
     const pos=e.target.selectionStart;
     e.target.value=e.target.value.toUpperCase();
+    actCodeRaw=e.target.value;
+    if(actFieldErr["act-code"])actFieldErrSet("act-code","");
     try{e.target.setSelectionRange(pos,pos)}catch(err){}}
   if(e.target.id==="ob-name")obData.name=e.target.value;
   if(e.target.id==="body-kg"||e.target.id==="ob-weight"){
@@ -7054,10 +7225,11 @@ function handleBack(){var _md=document.getElementById("mDetail");if(_md){_md.rem
   if(!termsAccepted())return backExit();
   if(view==="terms"){view=termsReturn||"home";render();return true}
   if(actLocked()||view==="activate"){
-    if(showRestore||showCode){showRestore=false;showCode=false;
-      preserveScroll=true;render();return true}
     if(pix.phase==="creating"||pix.phase==="waiting"||pix.checking){
       toast("Seu Pix continua guardado aqui — não pague de novo.");return true}
+    if(actPath&&actPath!=="menu"){actPath="menu";render();return true}
+    if(showRestore||showCode){showRestore=false;showCode=false;
+      preserveScroll=true;render();return true}
     return backExit()}
   if(view==="onboard"){
     if(obStep>0){captureObInputs();obStep--;render();return true}
@@ -7130,7 +7302,7 @@ function bootApp(){
 bootApp();
 /* ===== 1.14: aviso de nova versão (endereço fixo, só lê a versão;
    nada executa sozinho; Android confirma a instalação) ===== */
-const APP_VERSION="1.17.10";
+const APP_VERSION="1.17.11";
 const UPDATE_SOURCES=[
  {check:"https://vinyfit.github.io/vinyfit-app/versao.json",download:"https://github.com/vinyfit/vinyfit-app/releases/latest/download/VinyFit.apk"},
  {check:"https://viniciusfloressilva-sys.github.io/vinyfit-app/versao.json",download:"https://github.com/viniciusfloressilva-sys/vinyfit-app/releases/latest/download/VinyFit.apk"}
