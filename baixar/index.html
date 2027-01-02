@@ -5,162 +5,222 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VinyFit — Seu treino. Seu ritmo. Sua evolução. | 7 dias grátis</title>
 <meta name="description" content="Treine em casa, sem academia e sem precisar comprar equipamentos. VinyFit Light e Completa com 7 dias grátis, sem cartão e sem cobrança automática.">
-<meta name="theme-color" content="#0b0b0d">
+<meta name="theme-color" content="#000000">
 <style>
-:root{--bg:#0b0b0d;--card:#17171b;--card2:#1e1e24;--line:#33333d;--txt:#fff;--mut:#cfcfd6;--org:#ff7a00;--org2:#ffa02e;--grn:#17351f;--grnline:#2e6b3e;--r:24px}
+:root{--org:#ff6a00;--org2:#ff9500;--mut:#d8d8de;--line:#3a3a42}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+body{background:#000;color:#fff;font-family:Arial,Helvetica,system-ui,sans-serif;line-height:1.35;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 img{max-width:100%;display:block}
 a{color:var(--org2)}
-.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
-section{padding:56px 0 8px}
-h2{font-size:32px;line-height:1.15;text-align:center;margin-bottom:12px}
-.sub{text-align:center;color:var(--mut);max-width:640px;margin:0 auto 28px}
-.btn{display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,var(--org2),var(--org));color:#1a0e00;font-weight:800;font-size:19px;text-decoration:none;border-radius:999px;padding:18px 28px;min-height:60px;box-shadow:0 10px 28px rgba(255,122,0,.35);text-align:center}
-.btn.ghost{background:transparent;color:var(--org2);border:2px solid var(--org);box-shadow:none}
-.hero{position:relative;overflow:hidden;background:radial-gradient(900px 480px at 85% -10%,rgba(255,122,0,.35),transparent 60%),linear-gradient(180deg,#14100c,#0b0b0d)}
-.hero .wrap{padding-top:28px;padding-bottom:48px;display:grid;gap:32px}
-.logo{width:210px;height:auto}
-.hero h1{font-size:clamp(40px,9vw,64px);line-height:1.04;letter-spacing:-.5px;margin:24px 0 16px}
-.hero h1 .o{color:var(--org)}
-.hero .lead{font-size:19px;color:#f0e9e2;max-width:520px}
-.feats{list-style:none;margin:24px 0;display:grid;gap:14px;font-size:17px;font-weight:600}
-.feats li{display:flex;gap:12px;align-items:center}
-.feats .ic{width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:rgba(255,122,0,.15);display:grid;place-items:center}
-.feats svg{width:22px;height:22px;stroke:var(--org);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.trustline{text-align:center;color:var(--mut);font-size:15px;margin-top:14px}
-.trustline b{color:#fff}
-.phone{justify-self:center;width:min(320px,82vw);border:3px solid #2c2c34;border-radius:40px;padding:10px;background:#000;box-shadow:0 30px 60px rgba(0,0,0,.6),0 0 0 6px rgba(255,122,0,.08)}
-.phone img{border-radius:30px;width:100%;height:auto}
-.phone figcaption{text-align:center;color:var(--mut);font-size:13px;padding:10px 4px 2px}
-@media(min-width:860px){.hero .wrap{grid-template-columns:1.15fr .85fr;align-items:center}.phone{width:340px}}
-.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:32px}
-@media(min-width:760px){.tiles{grid-template-columns:repeat(4,1fr)}}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 14px;text-align:center;font-weight:700}
-.tile .ic{width:56px;height:56px;margin:0 auto 12px;border-radius:16px;background:rgba(255,122,0,.15);display:grid;place-items:center}
-.tile svg{width:28px;height:28px;stroke:var(--org);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.shots{display:grid;gap:24px}
-@media(min-width:760px){.shots{grid-template-columns:repeat(3,1fr)}}
+.poster{max-width:480px;margin:0 auto;background:#050505;position:relative;overflow:hidden;box-shadow:0 0 60px rgba(255,106,0,.25)}
+.hero{position:relative;min-height:660px;padding:14px 16px 18px;background:radial-gradient(420px 300px at 95% 0%,rgba(255,106,0,.45),transparent 60%),linear-gradient(160deg,#1a0f05,#000 55%)}
+.hero::before{content:"";position:absolute;right:-70px;top:60px;width:190px;height:26px;background:linear-gradient(90deg,transparent,var(--org));transform:rotate(-38deg)}
+.hero::after{content:"";position:absolute;right:-40px;bottom:52px;width:260px;height:34px;background:linear-gradient(90deg,transparent,rgba(255,106,0,.75));transform:rotate(-24deg)}
+.casal{position:absolute;right:14px;top:0;height:610px;width:auto;max-width:none}
+.hero-in{position:relative;z-index:2}
+.logo{width:168px;height:auto;filter:drop-shadow(0 2px 8px rgba(0,0,0,.8))}
+.hero h1{font-size:41px;line-height:1.04;font-weight:900;letter-spacing:-.5px;margin:16px 0 12px;text-shadow:0 3px 14px rgba(0,0,0,.9);max-width:275px}
+.hero h1 .o{color:var(--org);border-bottom:4px solid var(--org)}
+.lead{font-size:16.5px;font-weight:600;max-width:215px;text-shadow:0 2px 10px #000}
+.feats{list-style:none;margin:18px 0 20px;display:grid;gap:11px;font-size:15.5px;font-weight:700;text-shadow:0 2px 8px #000}
+.feats li{display:flex;gap:10px;align-items:center}
+.emic{font-size:24px;flex:0 0 30px;text-align:center;line-height:1}.emic.big{font-size:34px;display:block;margin:0 auto 8px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,#ffa02e,var(--org));color:#160a00;font-weight:900;text-decoration:none;border-radius:999px;text-align:center;box-shadow:0 8px 26px rgba(255,106,0,.45)}
+.btn-hero{width:252px;max-width:100%;font-size:19px;padding:15px 8px}
+.trustline{font-size:13px;font-weight:700;margin-top:10px;text-shadow:0 2px 8px #000}
+.phone-hero{position:absolute;right:8px;bottom:64px;width:128px;z-index:3;border:3px solid #444;border-radius:24px;padding:5px;background:#000;transform:rotate(3deg);box-shadow:0 18px 40px rgba(0,0,0,.75)}
+.phone-hero img{border-radius:19px;width:100%;height:250px;object-fit:cover;object-position:top}
+.sec{padding:20px 14px 6px}
+.sec-t{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:900;margin-bottom:16px;white-space:nowrap}
+.sec-t::before,.sec-t::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,transparent,var(--org))}
+.sec-t::after{background:linear-gradient(90deg,var(--org),transparent)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{background:linear-gradient(180deg,#1c1c20,#101013);border:1.5px solid var(--line);border-radius:16px;padding:14px 5px 12px;text-align:center;font-weight:700;font-size:12.5px;line-height:1.25}
+.tile svg{width:38px;height:38px;margin:0 auto 8px;stroke:var(--org);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
 .shot{text-align:center}
-.shot .phone{width:min(280px,78vw)}
-.shot h3{margin:16px 0 6px;font-size:20px}
-.shot p{color:var(--mut)}
-.guide{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:28px 24px;display:grid;gap:16px}
-.guide div{display:flex;gap:14px;align-items:flex-start;font-size:17px}
-.guide .e{font-size:24px;line-height:1.2}
+.shot .ph{border:2.5px solid #333;border-radius:22px;padding:4px;background:#000}
+.shot img{border-radius:18px;width:100%;height:230px;object-fit:cover;object-position:top}
+.shot h3{font-size:14.5px;margin:9px 0 3px}
+.shot p{color:var(--mut);font-size:12.5px;line-height:1.35}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.plan{position:relative;background:linear-gradient(180deg,#1d1d22,#0d0d10);border:2px solid var(--org);border-radius:22px;padding:30px 11px 16px;box-shadow:0 0 24px rgba(255,106,0,.22)}
+.plan .tag{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:linear-gradient(180deg,#ffa02e,var(--org));color:#160a00;font-weight:900;font-size:12.5px;padding:6px 14px;border-radius:999px;white-space:nowrap}
+.plan h3{font-size:19px;text-align:center;line-height:1.15}
+.price{text-align:center;color:var(--org);font-weight:900;font-size:42px;line-height:1.05;margin-top:6px;letter-spacing:-1px}
+.price small{font-size:19px;letter-spacing:0}
+.per{text-align:center;font-size:12.5px;font-weight:700}
+.eq{text-align:center;color:var(--org2);font-size:12.5px;font-weight:800;margin:3px 0 13px}
+.plan ul{list-style:none;display:grid;gap:8px;font-size:13.5px;font-weight:600}
+.plan li{display:flex;gap:7px;align-items:flex-start;line-height:1.25}
+.plan li::before{content:"✓";flex:0 0 19px;width:19px;height:19px;border-radius:50%;background:var(--org);color:#160a00;font-weight:900;display:grid;place-items:center;font-size:11.5px}
+.ideal{text-align:center;color:var(--org2);font-style:italic;font-weight:800;font-size:13px;margin:13px 0}
+.plan .btn{font-size:14.5px;padding:13px 6px;min-height:48px}
+.others{margin-top:14px;background:#141417;border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;font-size:13.5px}
+.others b{color:var(--org2)}
+.others table{width:100%;border-collapse:collapse}
+.others td{padding:7px 2px;border-top:1px solid #26262d}
+.others td:last-child{text-align:right;font-weight:800;white-space:nowrap}
+.others td small{display:block;color:var(--mut);font-weight:400}
+.iphone{margin-top:12px;text-align:center}
+.iphone p{color:var(--mut);font-size:14px;margin-bottom:12px}
+.btn-ghost{background:transparent;color:var(--org2);border:2px solid var(--org);box-shadow:none;font-size:16px;padding:14px}
+.note{color:var(--mut);font-size:13px;text-align:center;margin-top:14px;line-height:1.45}
+.steps{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:start;gap:4px;text-align:center}
+.step .n{width:30px;height:30px;margin:0 auto 7px;border-radius:50%;background:var(--org);color:#160a00;font-weight:900;display:grid;place-items:center;font-size:16px}
+.step svg{width:36px;height:36px;margin:0 auto 7px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.step h3{font-size:14px;line-height:1.3}
+.arrow{color:var(--org);font-size:26px;font-weight:900;padding-top:52px}
+.safe{margin:18px 14px 0;border-top:2px solid rgba(255,106,0,.55);border-bottom:2px solid rgba(255,106,0,.55);padding:14px 2px;display:grid;grid-template-columns:1.35fr .8fr .8fr;gap:10px;align-items:center}
+.safe .shield{width:42px;height:42px;float:left;margin-right:9px}
+.safe h3{font-size:16.5px}
+.safe p{font-size:11.5px;color:var(--mut);line-height:1.35}
+.plat{text-align:center;font-size:12px;font-weight:800;line-height:1.3;border-left:1px solid var(--line);padding-left:8px}
+.plat .em{font-size:30px;display:block;line-height:1.15}
+.band{margin:16px 14px 0;background:linear-gradient(180deg,#ffa02e,var(--org));color:#160a00;border-radius:999px;padding:16px 12px;text-align:center;box-shadow:0 10px 30px rgba(255,106,0,.4)}
+.band .big{font-size:34px;font-weight:900;line-height:1.05}
+.band p{font-weight:800;font-size:14.5px}
+footer{margin-top:18px;background:#000;border-top:2px solid rgba(255,106,0,.5);padding:16px 14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+footer .logo{width:128px}
+footer .btn{font-size:17px;padding:15px 8px;flex:1;min-width:170px}
+.slogan{flex-basis:100%;text-align:center;font-size:21px;font-weight:900;font-style:italic}
+.slogan .o{color:var(--org);border-bottom:3px solid var(--org)}
+footer small{flex-basis:100%;text-align:center;color:var(--mut);font-size:12px;line-height:1.6}
+.below{padding:8px 16px 10px}
+.below h2{font-size:24px;text-align:center;margin:30px 0 12px}
+.below .sub{text-align:center;color:var(--mut);font-size:14.5px;margin-bottom:16px}
+.guide{background:#141417;border:1.5px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:14px;font-size:15px}
 .guide small{display:block;color:var(--mut)}
-.plans{display:grid;gap:28px;margin-top:16px}
-@media(min-width:860px){.plans{grid-template-columns:1fr 1fr}}
-.plan{position:relative;background:linear-gradient(180deg,var(--card2),var(--card));border:2px solid var(--org);border-radius:28px;padding:36px 26px 28px}
-.plan .tag{position:absolute;top:-16px;left:50%;transform:translateX(-50%);background:var(--org);color:#1a0e00;font-weight:900;letter-spacing:.06em;padding:7px 22px;border-radius:999px;font-size:14px;white-space:nowrap}
-.plan h3{font-size:28px;text-align:center}
-.plan .price{text-align:center;font-size:56px;font-weight:900;color:var(--org);line-height:1.05;margin:10px 0 2px}
-.plan .price small{font-size:24px}
-.plan .per{text-align:center;color:var(--mut);margin-bottom:8px}
-.plan .eq{text-align:center;font-weight:700;margin-bottom:20px}
-.plan ul{list-style:none;display:grid;gap:11px;margin-bottom:22px;font-size:16.5px}
-.plan li{display:flex;gap:11px}
-.plan li::before{content:"✓";flex:0 0 24px;width:24px;height:24px;border-radius:50%;background:var(--org);color:#1a0e00;font-weight:900;display:grid;place-items:center;font-size:14px}
-.plan .ideal{text-align:center;color:var(--org2);font-style:italic;font-weight:700;margin-bottom:20px}
-.plan table{width:100%;border-collapse:collapse;margin-bottom:22px;font-size:15.5px}
-.plan td{padding:10px 4px;border-top:1px solid var(--line)}
-.plan td:last-child{text-align:right;font-weight:800;white-space:nowrap}
-.plan td small{display:block;color:var(--mut);font-weight:400}
-.badge{display:inline-block;background:rgba(255,122,0,.18);color:var(--org2);font-size:11px;font-weight:900;letter-spacing:.05em;padding:3px 9px;border-radius:999px;vertical-align:middle}
-.note{text-align:center;color:var(--mut);max-width:720px;margin:24px auto 0}
-.iphone{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:28px 24px;text-align:center}
-.iphone p{color:var(--mut);max-width:620px;margin:8px auto 20px}
-.iphone .btn{max-width:440px;margin:0 auto}
-.steps{display:grid;gap:24px;text-align:center}
-@media(min-width:760px){.steps{grid-template-columns:repeat(3,1fr)}}
-.step .n{width:52px;height:52px;margin:0 auto 14px;border-radius:50%;background:var(--org);color:#1a0e00;font-size:24px;font-weight:900;display:grid;place-items:center}
-.step h3{font-size:20px;margin-bottom:6px}
-.step p{color:var(--mut)}
-.activation{margin-top:32px;background:#241a0d;border:1px solid #6b4a1e;border-radius:var(--r);padding:28px 24px}
-.activation ol{margin:14px 0 0 22px;display:grid;gap:10px}
-.activation .warn{margin-top:16px;background:rgba(0,0,0,.35);border-radius:16px;padding:16px}
-.safe{background:var(--grn);border:1px solid var(--grnline);border-radius:var(--r);padding:28px 24px;display:grid;gap:14px}
-.safe h2{text-align:left;font-size:27px}
-.safe p{color:#e6f2e8}
-.seal{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.seal .shield{width:60px;height:60px;flex:0 0 60px}
-.seal h3{font-size:22px}
-.seal p{color:#cfe6d4}
-.plats{display:flex;gap:28px;flex-wrap:wrap;font-weight:700}
-.video{margin:36px auto 0;max-width:400px;position:relative}
-.video video{width:100%;border-radius:24px;border:1px solid var(--line);background:#000;aspect-ratio:9/16;object-fit:cover}
-#soundBtn{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;border:2px solid var(--org);border-radius:999px;padding:14px 24px;font-size:17px;font-weight:800;min-height:52px;cursor:pointer;white-space:nowrap}
-.chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px}
-.chips span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:700}
-.motivos{display:grid;gap:28px}
-@media(min-width:860px){.motivos{grid-template-columns:repeat(3,1fr)}}
-.motivo img{border-radius:20px;width:100%;height:auto}
-.motivo h3{font-size:21px;margin:16px 0 6px}
-.motivo p{color:var(--mut)}
-.grid2{display:grid;gap:16px}
-@media(min-width:760px){.grid2{grid-template-columns:1fr 1fr}}
-.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
-.box h3{margin-bottom:6px}
-.box p,.box li{color:var(--mut)}
-.box ul{margin-left:20px;display:grid;gap:8px}
-.install{display:grid;gap:20px}
-@media(min-width:860px){.install{grid-template-columns:1fr 1fr}}
-details{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:12px}
-summary{font-weight:800;cursor:pointer;min-height:28px}
-details p{color:var(--mut);margin-top:10px}
-.band{margin:56px 0 0;background:linear-gradient(180deg,var(--org2),var(--org));color:#1a0e00;border-radius:28px;padding:36px 24px;text-align:center}
-.band .big{font-size:clamp(34px,8vw,52px);font-weight:900;line-height:1.05}
-.band p{font-weight:700;font-size:18px}
-footer{margin-top:48px;border-top:1px solid var(--line);padding:36px 0 24px;text-align:center}
-footer .logo{margin:0 auto 20px;width:190px}
-footer .btn{max-width:460px;margin:0 auto 20px}
-footer .slogan{font-size:24px;font-weight:800}
-footer .slogan .o{color:var(--org)}
-footer small{display:block;color:var(--mut);margin-top:22px;line-height:1.7}
-.sticky{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(11,11,13,.92);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
-.sticky .btn{max-width:520px;margin:0 auto;padding:14px 24px;min-height:54px;font-size:17px}
+.box{background:#141417;border:1.5px solid var(--line);border-radius:18px;padding:17px;margin-bottom:12px}
+.box h3{font-size:17px;margin-bottom:6px}
+.box p,.box li{color:var(--mut);font-size:14.5px;line-height:1.5}
+.box ul,.box ol{margin-left:20px;display:grid;gap:8px}
+.below .safe{display:block;border:1.5px solid #2e6b3e;border-radius:20px;padding:19px;margin:0}
+.below .safe h2{text-align:left;font-size:22px;margin:0 0 10px}
+.below .safe p{color:#e6f2e8;font-size:14.5px;line-height:1.55;margin-bottom:10px}
+.seal{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.seal .shield{width:52px;height:52px;float:none;margin:0}
+.plats{display:flex;gap:22px;flex-wrap:wrap;font-weight:700}
+.activation{background:#241a0d;border:1.5px solid #6b4a1e;border-radius:20px;padding:18px;margin-top:16px}
+.activation ol{margin:12px 0 0 20px;display:grid;gap:9px;font-size:14.5px}
+.activation .warn{margin-top:14px;background:rgba(0,0,0,.4);border-radius:14px;padding:13px;font-size:14px}
+.video{margin:22px auto 0;max-width:340px;position:relative}
+.video video{width:100%;border-radius:22px;border:1.5px solid var(--line);background:#000;aspect-ratio:9/16;object-fit:cover}
+#soundBtn{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;border:2px solid var(--org);border-radius:999px;padding:13px 22px;font-size:16px;font-weight:800;min-height:50px;cursor:pointer;white-space:nowrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.chips span{background:#141417;border:1.5px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700}
+.motivos{display:grid;gap:24px}
+.motivo img{border-radius:18px;width:100%}
+.motivo h3{font-size:19px;margin:13px 0 5px}
+.motivo p{color:var(--mut);font-size:14.5px}
+.grid2{display:grid;gap:12px}
+details{background:#141417;border:1.5px solid var(--line);border-radius:16px;padding:16px 17px;margin-bottom:10px}
+summary{font-weight:800;cursor:pointer;font-size:15px}
+details p{color:var(--mut);margin-top:9px;font-size:14.5px;line-height:1.55}
+.sticky{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(0,0,0,.92);backdrop-filter:blur(8px);border-top:1.5px solid rgba(255,106,0,.6);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.sticky .btn{max-width:448px;margin:0 auto;padding:13px;font-size:16px;min-height:50px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
+<div class="poster">
 <header class="hero">
-  <div class="wrap">
-    <div>
-      <img class="logo" src="assets/logo-vinyfit.webp" alt="VinyFit — Treino em casa" width="520" height="182">
-      <h1>Seu treino.<br>Seu ritmo.<br><span class="o">Sua evolução.</span></h1>
-      <p class="lead">Treine em casa, sem academia e sem precisar comprar equipamentos.</p>
-      <ul class="feats">
-        <li><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg></span>Treinos guiados</li>
-        <li><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span>Acompanhe sua evolução</li>
-        <li><span class="ic"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 6H4a3 3 0 0 0 3 5M17 6h3a3 3 0 0 1-3 5"/></svg></span>Desafios e metas</li>
-        <li><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9Z"/><path d="M4 12h4l2-3 3 6 2-3h5"/></svg></span>Mais saúde e bem-estar</li>
-      </ul>
-      <a class="btn" href="#versoes">⬇ COMEÇAR GRÁTIS</a>
-      <p class="trustline"><b>7 dias grátis</b> • Sem cartão • Sem cobrança automática</p>
-    </div>
-    <figure class="phone">
-      <img src="assets/captura-treino.jpg" alt="Tela real do VinyFit: agachamento livre guiado, com contagem de repetições" width="560" height="1067" fetchpriority="high">
-      <figcaption>Tela real do aplicativo</figcaption>
-    </figure>
+  <img class="casal" src="assets/casal-hero.jpg" alt="Casal treinando em casa com o VinyFit" width="660" height="1456" fetchpriority="high">
+  <div class="hero-in">
+    <img class="logo" src="assets/logo-vinyfit.webp" alt="VinyFit — Treino em casa" width="520" height="182">
+    <h1>Seu treino.<br>Seu ritmo.<br><span class="o">Sua evolução.</span></h1>
+    <p class="lead">Treine em casa, sem academia e sem precisar comprar equipamentos.</p>
+    <ul class="feats">
+      <li><span class="emic">🏠</span>Treinos guiados</li>
+      <li><span class="emic">📈</span>Acompanhe sua evolução</li>
+      <li><span class="emic">🏆</span>Desafios e metas</li>
+      <li><span class="emic">❤️</span>Mais saúde e bem-estar</li>
+    </ul>
+    <a class="btn btn-hero" href="#versoes">⬇ COMEÇAR GRÁTIS</a>
+    <p class="trustline">7 dias grátis • Sem cartão • Sem cobrança automática</p>
   </div>
+  <figure class="phone-hero"><img src="assets/captura-treino.jpg" alt="Tela real do VinyFit: treino guiado de agachamento" width="560" height="1067"></figure>
 </header>
-<main class="wrap">
-<section aria-labelledby="conheca">
-  <h2 id="conheca">Conheça o aplicativo</h2>
-  <p class="sub">Demonstração animada de cada movimento, guia passo a passo e voz que conta com você.</p>
+
+<section class="sec" aria-labelledby="conheca">
+  <h2 class="sec-t" id="conheca">Conheça o aplicativo</h2>
   <div class="tiles">
-    <div class="tile"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg></span>Exercícios animados</div>
-    <div class="tile"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4m-5 9 2 2 4-4"/></svg></span>Planos para iniciantes e avançados</div>
-    <div class="tile"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span>Acompanhe seu peso e medidas</div>
-    <div class="tile"><span class="ic"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 6H4a3 3 0 0 0 3 5M17 6h3a3 3 0 0 1-3 5"/></svg></span>Desafios semanais e conquistas</div>
+    <div class="tile"><span class="emic big">📺</span>Exercícios animados</div>
+    <div class="tile"><span class="emic big">📅</span>Planos para iniciantes e avançados</div>
+    <div class="tile"><span class="emic big">📈</span>Acompanhe seu peso e medidas</div>
+    <div class="tile"><span class="emic big">🏆</span>Desafios semanais e conquistas</div>
   </div>
   <div class="shots">
-    <div class="shot"><figure class="phone"><img src="assets/captura-treino.jpg" alt="Treino guiado de agachamento livre no VinyFit" width="560" height="1067" loading="lazy"></figure><h3>Treino guiado</h3><p>Contagem por voz, meta da série e troca de exercício quando precisar.</p></div>
-    <div class="shot"><figure class="phone"><img src="assets/captura-biblioteca.jpg" alt="Biblioteca do VinyFit Completa com 451 exercícios no catálogo" width="560" height="1024" loading="lazy"></figure><h3>Biblioteca completa</h3><p>451 exercícios no catálogo da Completa: casa, halteres e academia.</p></div>
-    <div class="shot"><figure class="phone"><img src="assets/captura-descanso.jpg" alt="Tela de descanso do VinyFit com prévia do próximo exercício" width="560" height="1070" loading="lazy"></figure><h3>Descanso guiado</h3><p>Respire, veja a prévia do próximo exercício e volte no seu ritmo.</p></div>
+    <div class="shot"><figure class="ph"><img src="assets/captura-treino.jpg" alt="Treino guiado de agachamento livre no VinyFit" loading="lazy"></figure><h3>Treino guiado</h3><p>Contagem por voz e meta da série.</p></div>
+    <div class="shot"><figure class="ph"><img src="assets/captura-biblioteca.jpg" alt="Biblioteca do VinyFit Completa com 451 exercícios" loading="lazy"></figure><h3>Biblioteca</h3><p>451 exercícios na Completa.</p></div>
+    <div class="shot"><figure class="ph"><img src="assets/captura-descanso.jpg" alt="Descanso guiado do VinyFit" loading="lazy"></figure><h3>Descanso guiado</h3><p>Prévia do próximo exercício.</p></div>
   </div>
 </section>
+
+<section class="sec" id="versoes" aria-labelledby="versoes-t">
+  <h2 class="sec-t" id="versoes-t">Light ou Completa?</h2>
+  <div class="plans">
+    <article class="plan">
+      <span class="tag">ECONÔMICA</span><h3>VinyFit Light</h3>
+      <p class="price"><small>R$</small> 39,90</p><p class="per">365 dias de acesso no plano anual</p><p class="eq">Equivale a R$ 3,33/mês</p>
+      <ul><li>61 exercícios animados</li><li>Treinos em casa</li><li>Sem equipamentos</li><li>Apenas 4,8 MB</li><li>Android</li></ul>
+      <p class="ideal">Ideal para quem quer começar gastando pouco.</p>
+      <a class="btn" href="https://github.com/vinyfit/vinyfit-app/releases/download/vinyfit-light/VinyFit-Light.apk">Baixar a Light grátis</a>
+    </article>
+    <article class="plan">
+      <span class="tag">MAIS RECURSOS</span><h3>VinyFit Completa</h3>
+      <p class="price"><small>R$</small> 79,90</p><p class="per">365 dias de acesso no plano anual</p><p class="eq">Equivale a R$ 6,66/mês</p>
+      <ul><li>451 exercícios</li><li>Treino em casa</li><li>Treino com halteres</li><li>Modo academia</li><li>Android e iPhone</li></ul>
+      <p class="ideal">Ideal para quem deseja mais possibilidades.</p>
+      <a class="btn" href="https://github.com/vinyfit/vinyfit-app/releases/latest/download/VinyFit.apk">Baixar a Completa grátis</a>
+    </article>
+  </div>
+  <div class="others">
+    <b>Outros planos, depois dos 7 dias grátis</b> — Pix dentro do app, preço total, sem renovação automática:
+    <table aria-label="Todos os planos do VinyFit">
+      <tr><td>Light mensal<small>30 dias</small></td><td>R$ 7,99</td></tr>
+      <tr><td>Light trimestral<small>90 dias · equivale a R$ 5,97/mês</small></td><td>R$ 17,90</td></tr>
+      <tr><td>Light anual<small>365 dias · equivale a R$ 3,33/mês</small></td><td>R$ 39,90</td></tr>
+      <tr><td>Completa mensal<small>30 dias</small></td><td>R$ 19,99</td></tr>
+      <tr><td>Completa semestral<small>180 dias · equivale a R$ 9,98/mês</small></td><td>R$ 59,90</td></tr>
+      <tr><td>Completa anual<small>365 dias · equivale a R$ 6,66/mês</small></td><td>R$ 79,90</td></tr>
+    </table>
+  </div>
+  <div class="iphone">
+    <p><b style="color:#fff">Tem iPhone?</b> A Completa inteira, sem instalar nada, abre no Safari (58,1 MB é o download no Android). <b style="color:#fff">No iPhone, precisa de internet para abrir o app.</b> A Light é só para Android.</p>
+    <a class="btn btn-ghost" href="https://vinyfit.github.io/vinyfit-app/">Abrir no iPhone</a>
+  </div>
+  <p class="note">Licenças separadas: plano da Light não desbloqueia a Completa, e plano da Completa não desbloqueia a Light. Os 7 dias grátis valem nas duas. Reembolso em até 7 dias da compra.</p>
+</section>
+
+<section class="sec" aria-labelledby="como">
+  <h2 class="sec-t" id="como">Como funciona?</h2>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><span class="emic big">⬇️</span><h3>Baixe o app no seu celular</h3></div>
+    <div class="arrow">›</div>
+    <div class="step"><div class="n">2</div><span class="emic big">✉️</span><h3>Confirme seu e-mail</h3></div>
+    <div class="arrow">›</div>
+    <div class="step"><div class="n">3</div><span class="emic big">🏋️</span><h3>Comece a treinar e evoluir!</h3></div>
+  </div>
+</section>
+
+<div class="safe">
+  <div><svg class="shield" viewBox="0 0 24 24" fill="none" stroke="#ff6a00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6Z"/><path d="m9 12 2 2 4-4"/></svg>
+  <h3>Seguro e Confiável</h3><p>Seus treinos ficam no seu aparelho, sem rastreador de publicidade.</p></div>
+  <div class="plat"><span class="em">🤖</span>Compatível com Android</div>
+  <div class="plat"><span class="em">🍎</span>Também no iPhone</div>
+</div>
+
+<div class="band"><p class="big">📅 7 DIAS GRÁTIS</p><p>Experimente sem compromisso!</p></div>
+
+<footer>
+  <img class="logo" src="assets/logo-vinyfit.webp" alt="VinyFit — Treino em casa" width="520" height="182" loading="lazy">
+  <a class="btn" href="#versoes">⬇ BAIXAR AGORA</a>
+  <p class="slogan">Sua melhor versão <span class="o">começa hoje!</span></p>
+  <small>Feito pelo Viny (<a href="https://www.instagram.com/viny.fit/">@viny.fit</a>), pessoa física, vendido direto sem loja no meio.<br>Termos de Uso v5 · Política de Privacidade v2 — 1 de janeiro de 2027 (texto completo no app, em Perfil)</small>
+</footer>
+<main class="below">
 <section aria-labelledby="qual">
   <h2 id="qual">Qual é para você?</h2>
   <p class="sub">Escolha rápida, sem letra miúda. Os 7 dias grátis valem nas duas versões.</p>
@@ -171,51 +231,7 @@ footer small{display:block;color:var(--mut);margin-top:22px;line-height:1.7}
   </div>
   <p class="note">Feito pelo Viny (<a href="https://www.instagram.com/viny.fit/">@viny.fit</a>), pessoa física, vendido direto sem loja no meio. <a href="#seguro">É seguro baixar fora da Play Store?</a> · Reembolso em até 7 dias da compra.</p>
 </section>
-<section id="versoes" aria-labelledby="versoes-t">
-  <h2 id="versoes-t">Light ou Completa?</h2>
-  <p class="sub">Depois dos 7 dias, só paga se quiser continuar: Pix dentro do próprio app, preço total, sem taxa escondida e sem renovação automática.</p>
-  <div class="plans">
-    <article class="plan">
-      <span class="tag">ECONÔMICA</span><h3>VinyFit Light</h3>
-      <p class="price"><small>R$</small> 39,90</p><p class="per">365 dias de acesso no plano anual</p><p class="eq">Equivale a R$ 3,33/mês</p>
-      <ul><li>61 exercícios animados</li><li>Treinos em casa</li><li>Sem equipamentos</li><li>Apenas 4,8 MB</li><li>Android</li><li>Treino do dia, desafios, água, peso e medidas</li><li>Baixa mobilidade e voz motivacional</li></ul>
-      <p class="ideal">Ideal para quem quer começar gastando pouco.</p>
-      <table aria-label="Planos da VinyFit Light depois do teste grátis">
-        <tr><td>Mensal<small>30 dias</small></td><td>R$ 7,99</td></tr>
-        <tr><td>Trimestral<small>90 dias · equivale a R$ 5,97/mês</small></td><td>R$ 17,90</td></tr>
-        <tr><td>Anual <span class="badge">MELHOR CUSTO</span><small>365 dias · equivale a R$ 3,33/mês</small></td><td>R$ 39,90</td></tr>
-      </table>
-      <a class="btn" href="https://github.com/vinyfit/vinyfit-app/releases/download/vinyfit-light/VinyFit-Light.apk">Baixar a Light grátis</a>
-    </article>
-    <article class="plan">
-      <span class="tag">MAIS RECURSOS</span><h3>VinyFit Completa</h3>
-      <p class="price"><small>R$</small> 79,90</p><p class="per">365 dias de acesso no plano anual</p><p class="eq">Equivale a R$ 6,66/mês</p>
-      <ul><li>451 exercícios</li><li>Treino em casa</li><li>Treino com halteres</li><li>Modo academia</li><li>Android e iPhone</li><li>Download de 58,1 MB no Android</li><li>Baixa mobilidade, voz motivacional e suporte no app</li></ul>
-      <p class="ideal">Ideal para quem deseja mais possibilidades.</p>
-      <table aria-label="Planos da VinyFit Completa depois do teste grátis">
-        <tr><td>Mensal<small>30 dias · para testar sem compromisso</small></td><td>R$ 19,99</td></tr>
-        <tr><td>Semestral<small>180 dias · equivale a R$ 9,98/mês</small></td><td>R$ 59,90</td></tr>
-        <tr><td>Anual <span class="badge">MELHOR CUSTO</span><small>365 dias · equivale a R$ 6,66/mês</small></td><td>R$ 79,90</td></tr>
-      </table>
-      <a class="btn" href="https://github.com/vinyfit/vinyfit-app/releases/latest/download/VinyFit.apk">Baixar a Completa grátis</a>
-    </article>
-  </div>
-  <div class="iphone">
-    <h3>Tem iPhone?</h3>
-    <p>A Completa inteira, sem instalar nada: abre direto no Safari, com os 451 exercícios e os 3 modos. Para deixar na tela inicial: Compartilhar → Adicionar à Tela de Início. Preços da Completa (a partir de R$ 19,99); <b>precisa de internet para abrir</b>.</p>
-    <a class="btn ghost" href="https://vinyfit.github.io/vinyfit-app/">Abrir no iPhone</a>
-  </div>
-  <p class="note">A licença vale para a versão comprada: plano da Light não desbloqueia a Completa, e plano da Completa não desbloqueia a Light. Escolha com calma — os 7 dias grátis valem nas duas. Licenças separadas: cada plano vale só para a sua versão.</p>
-</section>
-<section aria-labelledby="como">
-  <h2 id="como">Como funciona?</h2><p class="sub">Três passos e você já está treinando.</p>
-  <div class="steps">
-    <div class="step"><div class="n">1</div><h3>Baixe o app no seu celular</h3><p>Escolha a Light ou a Completa no Android — ou abra a Completa no iPhone.</p></div>
-    <div class="step"><div class="n">2</div><h3>Confirme seu e-mail</h3><p>Toque em “Começar 7 dias grátis”, digite seu e-mail e confirme com o código de 6 números.</p></div>
-    <div class="step"><div class="n">3</div><h3>Comece a treinar e evoluir!</h3><p>Responda 4 telas rápidas e faça o primeiro treino guiado, com contagem e voz.</p></div>
-  </div>
-  <div class="activation">
-    <h3>Baixou? Ative seus 7 dias grátis pelo e-mail</h3>
+<section aria-labelledby="ativar"><h2 id="ativar">Baixou? Ative seus 7 dias grátis</h2><div class="activation">
     <p>Depois de instalar no Android — ou abrir no iPhone — siga esta ordem:</p>
     <ol><li>Abra o VinyFit e toque em <b>“Começar 7 dias grátis”</b>.</li><li>Digite seu e-mail no app e confirme o envio do código.</li><li>Abra esse e-mail e copie o <b>código de 6 números</b>.</li><li>Volte ao VinyFit, cole os 6 números na caixa dos 7 dias grátis e confirme.</li></ol>
     <p class="warn"><b>Atenção:</b> o código vale por <b>15 minutos</b>. Não achou o e-mail? Confira spam/lixo eletrônico e promoções. <b>Nunca compartilhe esse código.</b> Ele não é o código de ativação VF-.</p>
@@ -304,18 +320,8 @@ footer small{display:block;color:var(--mut);margin-top:22px;line-height:1.7}
   <details><summary>Funciona no iPhone?</summary><p>A versão Completa, sim: pelo navegador, sem instalar. A Light é só para Android. No iPhone, precisa de internet para abrir o app. A diferença é que lembretes com o app fechado funcionam no Android; no iPhone, os avisos aparecem ao abrir o app.</p></details>
   <details><summary>Quem é o responsável e como ficam meus dados?</summary><p>O VinyFit é oferecido por pessoa física; contato e suporte pelo Instagram @viny.fit. Seus treinos ficam no seu aparelho, sem rastreador de publicidade. Para o teste grátis, guardamos seu e-mail, a versão do app, a data de vencimento do teste e um identificador do aparelho em hash, para você recuperar os dias restantes se apagar o app e para o teste valer uma vez por e-mail em cada versão; o código de confirmação é enviado pela Brevo. Na compra, seu e-mail é usado só para cobrança, recibo e suporte, e o Pix é processado pelo Mercado Pago. Se você mandar mensagem pelo suporte do app, vão junto tipo, texto, ID de cliente, nome, versão, modo, nível, tela e o print que você anexar (você revisa antes de enviar), encaminhados via Resend. O servidor do teste, da cobrança e do suporte fica hospedado na Render; download, esta página, a versão web/PWA e a checagem de atualização usam GitHub/GitHub Pages; na Completa, as demonstrações animadas (GIFs) podem vir da Cloudflare Pages. Termos de Uso versão 5 e Política de Privacidade versão 2, de 1 de janeiro de 2027 — texto completo dentro do app, em Perfil.</p></details>
 </section>
-<div class="band">
-  <p class="big">📅 7 DIAS GRÁTIS</p>
-  <p>Experimente sem compromisso!</p>
-  <p style="font-weight:600">Sem cartão • Sem cobrança automática • Só paga se quiser continuar</p>
-</div>
-<footer>
-  <img class="logo" src="assets/logo-vinyfit.webp" alt="VinyFit — Treino em casa" width="520" height="182" loading="lazy">
-  <a class="btn" href="#versoes">⬇ BAIXAR AGORA</a>
-  <p class="slogan">Sua melhor versão <span class="o">começa hoje!</span></p>
-  <small>VinyFit — treino em casa sem equipamento. Oferecido por pessoa física.<br>Dúvidas, suporte e reembolso: <a href="https://www.instagram.com/viny.fit/">Instagram @viny.fit</a><br>Termos de Uso v5 · Política de Privacidade v2 — 1 de janeiro de 2027 (texto completo no app, em Perfil)</small>
-</footer>
 </main>
+</div>
 <nav class="sticky" aria-label="Começar grátis"><a class="btn" href="#versoes">Começar grátis — 7 dias</a></nav>
 <script>
 (function(){
